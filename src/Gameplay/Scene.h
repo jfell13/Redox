@@ -11,12 +11,16 @@
 #include <Objects.h>
 #include <Player.h>
 #include <Renderer.h>
+#include <JoltEngine.h>
+#include <Jolt/Jolt.h>
+#include <Jolt/Core/Factory.h>
 
 class Scene{
     public:
         void setStartingItems(std::vector<Item> startingItems);
         void loadCatalog(std::string fileName);
         bool initializeContainers(int containerPop, std::string fileName);
+        const std::vector<std::unique_ptr<Container>>& getContainers() const { return containers_; }
         const glm::vec3& sceneSize() const { return sceneSize_; }
         const std::unordered_map<std::string, GLuint>& icons() const { return iconTextures_; }
         void beginFrame(Renderer& renderer, const Player& player, int width, int height);
@@ -26,6 +30,9 @@ class Scene{
         void playerItemTransfer(Player& player, std::optional<std::size_t> clickedSlot);
         bool collisionDetection(Player& player);
         void resolveCollision(Player& player, glm::vec3 previousPosition);
+        void initContainerBodies(JPH::BodyInterface& bodies);
+        void initFloorBody(JPH::BodyInterface& bodies);
+        void cleanupPhysics(JPH::BodyInterface& bodies);
         void sceneCleanup();
     private:
         const glm::vec3 sceneSize_ = glm::vec3(100.0f, 100.0f, 50.0f);
@@ -34,7 +41,8 @@ class Scene{
         ItemCatalog catalog_;
         std::unordered_map<std::string, GLuint> iconTextures_;
         std::vector<std::unique_ptr<Container>> containers_;
-
+        std::vector<JPH::BodyID> containerBodies_;
+        JPH::BodyID floorBodyID_;
 };
 
 

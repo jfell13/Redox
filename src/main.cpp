@@ -1,3 +1,5 @@
+#include <Jolt/Jolt.h>
+#include <Jolt/Core/Factory.h>
 #include <iostream>
 #include <vector>
 #include <stdexcept>
@@ -16,6 +18,7 @@
 #include <Inventory.h>
 #include <Item.h>
 #include <ItemCatalog.h>
+#include <JoltEngine.h>
 #include <LoggerWindow.h>
 #include <MainMenu.h>
 #include <MenuBar.h>
@@ -33,6 +36,77 @@ enum States {
 };
 
 int main() {
+// Jolt Calls
+    RegisterDefaultAllocator();
+    Factory::sInstance = new Factory();
+    RegisterTypes();
+    TempAllocatorImpl temp_allocator(10 * 1024 * 1024);
+    JobSystemThreadPool job_system(cMaxPhysicsJobs, cMaxPhysicsBarriers, thread::hardware_concurrency() - 1);
+    const uint cMaxBodies = 1024;
+    const uint cNumBodyMutexes = 0;
+    const uint cMaxBodyPairs = 1024;
+    const uint cMaxContactConstraints = 1024;
+    BPLayerInterfaceImpl broad_phase_layer_interface;
+    ObjectVsBroadPhaseLayerFilterImpl object_vs_broadphase_layer_filter;
+    ObjectLayerPairFilterImpl object_vs_object_layer_filter;
+    PhysicsSystem physics_system; // constructing Jolt Physics
+	physics_system.Init(
+        cMaxBodies, 
+        cNumBodyMutexes, 
+        cMaxBodyPairs, 
+        cMaxContactConstraints, 
+        broad_phase_layer_interface, 
+        object_vs_broadphase_layer_filter, 
+        object_vs_object_layer_filter
+    );
+    physics_system.SetGravity(JPH::Vec3(0.0f, 0.0f, -9.81f));
+    MyBodyActivationListener body_activation_listener;
+	physics_system.SetBodyActivationListener(&body_activation_listener);
+    MyContactListener contact_listener;
+	physics_system.SetContactListener(&contact_listener);
+    BodyInterface &body_interface = physics_system.GetBodyInterface();
+    BoxShapeSettings floor_shape_settings(JPH::Vec3(50.0f, 50.0f, 0.5f));
+	floor_shape_settings.SetEmbedded();
+    ShapeSettings::ShapeResult floor_shape_result = floor_shape_settings.Create();
+	ShapeRefC floor_shape = floor_shape_result.Get(); 
+    BodyCreationSettings floor_settings(
+        floor_shape, 
+        JPH::RVec3(50.0, 50.0, -0.5), 
+        Quat::sIdentity(), 
+        EMotionType::Static, 
+        Layers::NON_MOVING);
+	Body *floor = body_interface.CreateBody(floor_settings); // Note that if we run out of bodies this can return nullptr
+	body_interface.AddBody(floor->GetID(), EActivation::DontActivate);
+    // Now create a dynamic body to bounce on the floor
+	// Note that this uses the shorthand version of creating and adding a body to the world
+	BodyCreationSettings sphere_settings(new SphereShape(0.5f), JPH::RVec3(53.0, 50.0, 5.0), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
+	BodyID sphere_id = body_interface.CreateAndAddBody(sphere_settings, EActivation::Activate);
+    // body_interface.SetLinearVelocity(sphere_id, Vec3(0.0f, -5.0f, 0.0f));
+    body_interface.SetLinearVelocity(
+        sphere_id, JPH::Vec3::sZero()
+    );
+    const float cDeltaTime = 1.0f / 60.0f;
+    physics_system.OptimizeBroadPhase();
+    uint step = 0;
+	// while (body_interface.IsActive(sphere_id))
+	// {
+	// 	// Next step
+	// 	++step;
+
+	// 	// Output current position and velocity of the sphere
+	// 	RVec3 position = body_interface.GetCenterOfMassPosition(sphere_id);
+	// 	Vec3 velocity = body_interface.GetLinearVelocity(sphere_id);
+	// 	std::cout << "Step " << step << ": Position = (" << position.GetX() << ", " << position.GetY() << ", " << position.GetZ() << "), Velocity = (" << velocity.GetX() << ", " << velocity.GetY() << ", " << velocity.GetZ() << ")" << std::endl;
+
+	// 	// If you take larger steps than 1 / 60th of a second you need to do multiple collision steps in order to keep the simulation stable. Do 1 collision step per 1 / 60th of a second (round up).
+	// 	const int cCollisionSteps = 1;
+
+	// 	// Step the world
+	// 	physics_system.Update(cDeltaTime, cCollisionSteps, &temp_allocator, &job_system);
+	// }
+	
+float physicsAccumulator = 0.0f;
+// Main calls
     if (!glfwInit()) {
         std::cerr << "Failed to initialize GLFW\n";
         return -1;
@@ -100,7 +174,47 @@ int main() {
     Scene scene;
     scene.setStartingItems(startingItems);
     scene.initializeContainers(4, ReDox_CRATE_PATH);
+    scene.initFloorBody(body_interface);
+    scene.initContainerBodies(body_interface);
+///////// JOLT TEST //////////
+    // Container joltContainer(
+    //     glm::vec3(53.0, 50.0, 0.0),
+    //     12,
+    //     ReDox_CRATE_PATH
+    // );
+    // const AABB crateBounds = joltContainer.model().getWorldAABB(
+    //     joltContainer.model().modelBounds(),
+    //     joltContainer.modelTransform()
+    // );
 
+    // const glm::vec3 center = crateBounds.getCenter();
+    // const glm::vec3 halfExtents = crateBounds.getExtents();
+    // JPH::BodyCreationSettings crateSettings(
+    //     new JPH::BoxShape(JPH::Vec3(
+    //         halfExtents.x, halfExtents.y, halfExtents.z
+    //     )),
+    //     JPH::RVec3(center.x, center.y, center.z),
+    //     JPH::Quat::sIdentity(),
+    //     JPH::EMotionType::Static,
+    //     Layers::NON_MOVING
+    // );
+
+    // const JPH::BodyID crateBodyID =
+    //     body_interface.CreateAndAddBody(
+    //         crateSettings,
+    //         JPH::EActivation::DontActivate
+    //     );
+    // Container first = scene.getContainers()[0];
+    // glm::vec3 spherePosition(scene.getContainers()[0]->modelOrigin());
+    body_interface.SetPosition(
+        sphere_id,
+        JPH::RVec3(
+            scene.sceneSize().x / 2 + 2.0f, 
+            scene.sceneSize().y / 2 + 2.0f, 
+            scene.sceneSize().z + 10.0f),
+        // JPH::RVec3(53.0f, 50.0f, 10.0f),
+        JPH::EActivation::Activate
+    );
     // Player initiallization
     glm::vec3 spawnPoint = glm::vec3(scene.sceneSize().x / 2, scene.sceneSize().y / 2, 0.0f);
     Player player(
@@ -145,6 +259,17 @@ int main() {
         }
         // Game Loop
         else if (gameState == States::GAME) {
+
+            constexpr float physicsStep = 1.0f / 60.0f;
+            physicsAccumulator += deltaTime;
+
+            while (physicsAccumulator >= physicsStep) {
+                physics_system.Update(
+                    physicsStep, 1, &temp_allocator, &job_system
+                );
+                physicsAccumulator -= physicsStep;
+            }
+
             //Menu Bar
             MenuBar menubar;
             ImGui::Text("Hello, world!");
@@ -203,6 +328,20 @@ int main() {
                 100.0f);
             scene.beginFrame(renderer, player, width, height);
             scene.draw(renderer, player);
+
+            const JPH::RVec3 position =
+            body_interface.GetCenterOfMassPosition(sphere_id);
+
+            renderer.drawParticle(
+                glm::vec3(
+                    static_cast<float>(position.GetX()),
+                    static_cast<float>(position.GetY()),
+                    static_cast<float>(position.GetZ())
+                ),
+                0.5f,
+                glm::vec3(1.0f, 0.3f, 0.1f)
+            );
+
             // Clicking on Chest; Opening Window
             if (!io.WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 ImVec2 mousePos = ImGui::GetMousePos();
@@ -219,9 +358,16 @@ int main() {
 
             
             scene.containerWindow(player);
-            
+            // renderer.drawModel(
+            //     joltContainer.model(),
+            //     joltContainer.modelTransform(),
+            //     glm::vec3(1.0f)
+            // );
             loggerWindow.draw();
         }
+
+        
+
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         glfwSwapBuffers(window);
@@ -235,5 +381,20 @@ int main() {
     ImGui::DestroyContext();
     glfwDestroyWindow(window);
     glfwTerminate();
+// Jolt Shutdown
+    scene.cleanupPhysics(body_interface);
+    // Remove the sphere from the physics system. Note that the sphere itself keeps all of its state and can be re-added at any time.
+	body_interface.RemoveBody(sphere_id);
+	// Destroy the sphere. After this the sphere ID is no longer valid.
+	body_interface.DestroyBody(sphere_id);
+	// Remove and destroy the floor
+	// body_interface.RemoveBody(floor->GetID());
+	// body_interface.DestroyBody(floor->GetID());
+	// Unregisters all types with the factory and cleans up the default material
+	UnregisterTypes();
+    // Destroy the factory
+	delete Factory::sInstance;
+	Factory::sInstance = nullptr;
+
     return 0;
 }

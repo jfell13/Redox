@@ -12,4 +12,4 @@ cmake --build "$project_dir/build" --target ReDox --parallel 4
 
 printf '\nBuilt: %s/build/ReDox.exe\n' "$project_dir"
 
-./build/ReDox.exe
+"$project_dir/build/ReDox.exe"

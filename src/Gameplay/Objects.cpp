@@ -1,6 +1,7 @@
 #include <Objects.h>
 #include <Inventory.h>
 #include <Item.h>
+
 #include <Model.h>
 #include <optional>
 #include <glm/glm.hpp>
@@ -10,6 +11,9 @@
 #include <unordered_map>
 #include <map>
 #include <stdexcept>
+#include <JoltEngine.h>
+#include <Jolt/Jolt.h>
+#include <Jolt/Core/Factory.h>
 
 Container::Container(
             const glm::vec3& spawnPosition,
@@ -17,7 +21,6 @@ Container::Container(
             std::string fileName,
             std::vector<Item> startingItems
 )
-
     : position_(spawnPosition),
     inventory_(initialCapacity),
     model_() {
@@ -68,4 +71,23 @@ bool Container::isClicked(
 
     clicker_->transform = modelTransform();
     return clicker_->IsClicked(rayOrigin, rayDir, hitDistance);
+}
+
+JPH::BodyCreationSettings Container::setCrateSettings() {
+    const AABB crateBounds = model_.getWorldAABB(
+        model_.modelBounds(),
+        modelTransform()
+    );
+    const glm::vec3 center = crateBounds.getCenter();
+    const glm::vec3 halfExtents = crateBounds.getExtents();
+    JPH::BodyCreationSettings settings(
+        new JPH::BoxShape(JPH::Vec3(
+            halfExtents.x, halfExtents.y, halfExtents.z
+        )),
+        JPH::RVec3(center.x, center.y, center.z),
+        JPH::Quat::sIdentity(),
+        JPH::EMotionType::Static,
+        Layers::NON_MOVING
+    );
+    return settings;
 }

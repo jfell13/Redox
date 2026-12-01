@@ -2,11 +2,14 @@
 #include <InventoryWindow.h>
 #include <Item.h>
 #include <ItemCatalog.h>
+#include <JoltEngine.h>
 #include <Objects.h>
 #include <Player.h>
 #include <Renderer.h>
 #include <Scene.h>
 #include <algorithm>
+#include <Jolt/Jolt.h>
+#include <Jolt/Core/Factory.h>
 #include <limits>
 #include <memory>
 #include <random>
@@ -62,11 +65,20 @@ bool Scene::initializeContainers(int containerPop, std::string fileName) {
 
     while (containers_.size() < targetPopulation &&
            consecutiveFailures < maxConsecutiveFailures) {
-        const glm::vec3 containerPosition{
-            distLengthX(gen),
-            distLengthY(gen),
-            0.0f
-        };
+        glm::vec3 containerPosition{0.0f, 0.0f, 0.0f};
+        if (containers_.size() == 0) {
+            containerPosition = {
+                sceneSize_.x / 2 + 2, 
+                sceneSize_.y / 2 + 2, 
+                0.0f
+            };
+        } else {
+            containerPosition = {
+                distLengthX(gen),
+                distLengthY(gen),
+                0.0f
+            };
+        }
 
         const bool overlaps = std::any_of(
             containers_.begin(), containers_.end(),
@@ -84,7 +96,7 @@ bool Scene::initializeContainers(int containerPop, std::string fileName) {
             std::shuffle(contents.begin(), contents.end(), gen);
             contents.resize(itemCount(gen));
         }
-
+        
         containers_.push_back(std::make_unique<Container>(
             containerPosition, inventoryCapacity, fileName, contents));
         consecutiveFailures = 0;
@@ -221,6 +233,52 @@ void Scene::resolveCollision(Player& player, glm::vec3 previousPosition) {
     }
     // set collision adjusted position
     player.setPosition(accepted);
+}
+
+void Scene::initContainerBodies(JPH::BodyInterface& bodies) {
+    for (const auto& chest : containers_) {
+        const auto settings = chest->setCrateSettings();
+        const JPH::BodyID id = bodies.CreateAndAddBody(
+            settings, JPH::EActivation::DontActivate
+        );
+
+        if (id.IsInvalid()) {
+            throw std::runtime_error("Could not create container body");
+        }
+
+        containerBodies_.push_back(id);
+    }
+}
+
+void Scene::initFloorBody(JPH::BodyInterface& bodies) {
+    const JPH::BodyCreationSettings settings(
+        new JPH::BoxShape(JPH::Vec3(
+            sceneSize_.x * 0.5f, sceneSize_.y * 0.5f, 0.5f
+        )),
+        JPH::RVec3(
+            sceneSize_.x * 0.5f, sceneSize_.y * 0.5f, -0.5
+        ),
+        JPH::Quat::sIdentity(),
+        JPH::EMotionType::Static,
+        Layers::NON_MOVING
+    );
+
+    floorBodyID_ = bodies.CreateAndAddBody(
+        settings, JPH::EActivation::DontActivate
+    );
+}
+
+void Scene::cleanupPhysics(JPH::BodyInterface& bodies) {
+    for (const JPH::BodyID& id : containerBodies_) {
+        bodies.RemoveBody(id);
+        bodies.DestroyBody(id);
+    }
+    containerBodies_.clear();
+    if (!floorBodyID_.IsInvalid()) {
+        bodies.RemoveBody(floorBodyID_);
+        bodies.DestroyBody(floorBodyID_);
+        floorBodyID_ = JPH::BodyID();
+    }
 }
 
 void Scene::sceneCleanup() {

@@ -13,6 +13,14 @@ find_package(OpenGL REQUIRED)
 find_package(assimp CONFIG REQUIRED)
 find_package(Boost CONFIG REQUIRED COMPONENTS json)
 
+# Jolt Physics Engine integration
+set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)
+set(INTERPROCEDURAL_OPTIMIZATION OFF CACHE BOOL "" FORCE)
+add_subdirectory(
+    external/JoltPhysics/Build
+    "${CMAKE_CURRENT_BINARY_DIR}/JoltPhysics"
+)
+
 # Replace this package's invalid SDK-specific zlib dependency.
 find_package(ZLIB REQUIRED)
 set_property(TARGET assimp::assimp PROPERTY
@@ -49,6 +57,7 @@ add_library(physics STATIC
     src/Physics/Velocity.cpp
     src/Physics/constants.cpp
     src/Physics/Collisions.cpp
+    src/Physics/JoltEngine.cpp
 )
 add_library(rendering STATIC
     src/Rendering/Camera.cpp
@@ -105,7 +114,7 @@ target_link_libraries(rendering PUBLIC glad glm::glm glfw OpenGL::GL assimp::ass
 target_compile_definitions(rendering PUBLIC GLFW_INCLUDE_NONE)
 target_link_libraries(gameplay PUBLIC rendering inventory physics inventory_ui)
 target_link_libraries(inventory PUBLIC Boost::json)
-target_link_libraries(physics PUBLIC glad glm::glm glfw OpenGL::GL rendering)
+target_link_libraries(physics PUBLIC glad glm::glm glfw OpenGL::GL rendering Jolt)
 target_link_libraries(ui PUBLIC gameplay inventory_ui glm::glm glfw imgui)
 target_compile_definitions(gameplay PUBLIC GLFW_INCLUDE_NONE)
 

@@ -11,6 +11,8 @@
 #include <vector>
 #include <unordered_map>
 #include <map>
+#include <JoltEngine.h>
+#include <Jolt/Jolt.h>
 
 
 class Container{
@@ -36,7 +38,8 @@ class Container{
         const Model& model() const { return model_; }
         void cleanup() { 
             inventoryWindow_.cleanup();
-            model_.cleanup(); 
+            model_.cleanup();
+
         }
 
         bool isClicked(
@@ -46,6 +49,8 @@ class Container{
         );
         const glm::vec3& position() const { return position_; }
         bool invOpen = false;
+
+        JPH::BodyCreationSettings setCrateSettings();
     private:
         glm::vec3 position_;
         Inventory inventory_;
