@@ -13,11 +13,13 @@ public:
     glm::mat4 viewMatrix() const;
 
     const glm::vec3& position() const { return position_; }
+    const glm::vec3& velocity() const { return velocity_; }
     float yaw() const { return yaw_; }
     
     void setPosition(const glm::vec3& position) {
         position_ = position;
     }
+    
     // bool leftClick(GLFWwindow* window);
 
 private:
@@ -25,6 +27,7 @@ private:
     void updateMovement(GLFWwindow* window, float deltaTime);
     // void viewInventory(bool& inventoryOpen);
     glm::vec3 position_;
+    glm::vec3 velocity_{0.0f};
     float yaw_ = 0.0f;
     float cameraAzimuth_;
     float cameraElevation_;

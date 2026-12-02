@@ -10,13 +10,13 @@
 #include "Camera.h"
 
 namespace {
-constexpr float modelForwardAngle = glm::radians(-90.0f);
-constexpr float modelTurnSpeed = glm::radians(120.0f);
-constexpr float cameraSpeed = 1.0f;
+    constexpr float modelForwardAngle = glm::radians(-90.0f);
+    constexpr float modelTurnSpeed = glm::radians(120.0f);
+    constexpr float cameraSpeed = 1.0f;
 
-bool pressed(GLFWwindow* window, int key) {
-    return glfwGetKey(window, key) == GLFW_PRESS;
-}
+    bool pressed(GLFWwindow* window, int key) {
+        return glfwGetKey(window, key) == GLFW_PRESS;
+    }
 }
 
 PlayerControls::PlayerControls(const glm::vec3& initialPosition)
@@ -102,9 +102,11 @@ void PlayerControls::updateMovement(GLFWwindow* window, float deltaTime) {
     constexpr float movementSpeed = 3.0f;
     if (glm::length(movement) > 0.0f) {
         const glm::vec3 direction = glm::normalize(movement);
-        position_ += direction * movementSpeed * deltaTime;
+        // position_ += direction * movementSpeed * deltaTime;
+        velocity_ = direction * movementSpeed;
+    } else {
+        velocity_ = {0.0f, 0.0f, 0.0f};
     }
-    
 }
 
 glm::mat4 PlayerControls::viewMatrix() const {

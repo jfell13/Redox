@@ -186,7 +186,6 @@ float physicsAccumulator = 0.0f;
     //     joltContainer.model().modelBounds(),
     //     joltContainer.modelTransform()
     // );
-
     // const glm::vec3 center = crateBounds.getCenter();
     // const glm::vec3 halfExtents = crateBounds.getExtents();
     // JPH::BodyCreationSettings crateSettings(
@@ -209,22 +208,22 @@ float physicsAccumulator = 0.0f;
     body_interface.SetPosition(
         sphere_id,
         JPH::RVec3(
-            scene.sceneSize().x / 2 + 2.0f, 
-            scene.sceneSize().y / 2 + 2.0f, 
-            scene.sceneSize().z + 10.0f),
+            scene.sceneSize().x / 2, 
+            scene.sceneSize().y / 2, 
+            scene.sceneSize().z + 15.0f),
         // JPH::RVec3(53.0f, 50.0f, 10.0f),
         JPH::EActivation::Activate
     );
     // Player initiallization
-    glm::vec3 spawnPoint = glm::vec3(scene.sceneSize().x / 2, scene.sceneSize().y / 2, 0.0f);
+    glm::vec3 spawnPoint = glm::vec3(scene.sceneSize().x / 2, scene.sceneSize().y / 2, 5.0f);
     Player player(
         spawnPoint, 
         std::size_t(20),
         ReDox_MODEL_PATH,
         startingItems
     );
+    scene.initPlayerBody(player, physics_system);
     PlayerWindow playerWindow;
-
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
         if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -259,17 +258,17 @@ float physicsAccumulator = 0.0f;
         }
         // Game Loop
         else if (gameState == States::GAME) {
-
             constexpr float physicsStep = 1.0f / 60.0f;
             physicsAccumulator += deltaTime;
-
             while (physicsAccumulator >= physicsStep) {
                 physics_system.Update(
                     physicsStep, 1, &temp_allocator, &job_system
                 );
                 physicsAccumulator -= physicsStep;
+                scene.playerCharacterUpdate(
+                    player, physicsStep, physics_system, temp_allocator
+                );
             }
-
             //Menu Bar
             MenuBar menubar;
             ImGui::Text("Hello, world!");
@@ -294,17 +293,15 @@ float physicsAccumulator = 0.0f;
             }
             // Framebuffer pixels also handle Retina displays and monitor changes.
             glViewport(0, 0, width, height);
-
-            const glm::vec3 previousPosition = player.position(); // Saving player position
-            
+            // const glm::vec3 previousPosition = player.position(); // Saving player position
             if (!io.WantCaptureKeyboard) {
                 player.updateControls(window, deltaTime);
-                if (scene.collisionDetection(player)) {
-                    loggerWindow.addMessage("COLLISION");
-                    scene.resolveCollision(player, previousPosition);
-                }
+                
+                // if (scene.collisionDetection(player)) {
+                //     loggerWindow.addMessage("COLLISION");
+                //     scene.resolveCollision(player, previousPosition);
+                // }
             }
-            
             // Inventory Window
             if (!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_I, false)) {
                 player.invOpen = !player.invOpen;
@@ -318,7 +315,6 @@ float physicsAccumulator = 0.0f;
                     loggerWindow.addMessage(message);                    
                     scene.playerItemTransfer(player, clickedSlot);
                 }
-
             }
             const glm::mat4 view = player.viewMatrix();
             const glm::mat4 projection = glm::perspective(
@@ -341,7 +337,6 @@ float physicsAccumulator = 0.0f;
                 0.5f,
                 glm::vec3(1.0f, 0.3f, 0.1f)
             );
-
             // Clicking on Chest; Opening Window
             if (!io.WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
                 ImVec2 mousePos = ImGui::GetMousePos();
@@ -355,19 +350,9 @@ float physicsAccumulator = 0.0f;
                 );
                 scene.objectHit(rayOrigin, rayDirection);
             }
-
-            
             scene.containerWindow(player);
-            // renderer.drawModel(
-            //     joltContainer.model(),
-            //     joltContainer.modelTransform(),
-            //     glm::vec3(1.0f)
-            // );
             loggerWindow.draw();
         }
-
-        
-
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         glfwSwapBuffers(window);

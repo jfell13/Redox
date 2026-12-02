@@ -14,6 +14,9 @@
 #include <JoltEngine.h>
 #include <Jolt/Jolt.h>
 #include <Jolt/Core/Factory.h>
+#include <Jolt/Physics/Character/CharacterVirtual.h>
+
+using GroundState = JPH::CharacterBase::EGroundState;
 
 class Scene{
     public:
@@ -32,17 +35,24 @@ class Scene{
         void resolveCollision(Player& player, glm::vec3 previousPosition);
         void initContainerBodies(JPH::BodyInterface& bodies);
         void initFloorBody(JPH::BodyInterface& bodies);
+        void initPlayerBody(Player& player, PhysicsSystem& physics_system);
+        void playerCharacterUpdate(
+            Player& player,
+            float deltaTime,
+            JPH::PhysicsSystem& physics_system,
+            JPH::TempAllocator& temp_allocator
+        );
         void cleanupPhysics(JPH::BodyInterface& bodies);
         void sceneCleanup();
     private:
         const glm::vec3 sceneSize_ = glm::vec3(100.0f, 100.0f, 50.0f);
-        // std::mt19937 gen_;
         std::vector<Item> startingItems_;
         ItemCatalog catalog_;
         std::unordered_map<std::string, GLuint> iconTextures_;
         std::vector<std::unique_ptr<Container>> containers_;
         std::vector<JPH::BodyID> containerBodies_;
         JPH::BodyID floorBodyID_;
+        JPH::Ref<JPH::CharacterVirtual> playerCharacter_;
 };
 
 

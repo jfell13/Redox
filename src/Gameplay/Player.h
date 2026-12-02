@@ -25,6 +25,7 @@ class Player {
             // const std::unordered_map<std::string, int>& iniitalFlaws
         );
         const glm::vec3& position() const { return controls_.position(); }
+        const glm::vec3& velocity() const { return controls_.velocity(); }
         void setPosition(const glm::vec3& position) {
             controls_.setPosition(position);
         }
@@ -38,13 +39,12 @@ class Player {
         }
         glm::mat4 viewMatrix() const { return controls_.viewMatrix();}
         float yaw() const { return controls_.yaw(); }
-
+        // Inventory Methods
         std::size_t slotCount() const { return inventory_.slotCount(); }
         const Inventory& currentInventory() const {return inventory_; }
         bool addItem(const Item& item) { return inventory_.addItem(item); }
         bool removeItem(std::size_t index) { return inventory_.removeItem(index); }
         const Item* itemAt(std::size_t index) const { return inventory_.itemAt(index); }
-
         bool invOpen = false;
         // bool leftClick(GLFWwindow* window) {
         //     return controls_.leftClick(window);

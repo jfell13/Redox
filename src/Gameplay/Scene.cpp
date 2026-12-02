@@ -10,6 +10,9 @@
 #include <algorithm>
 #include <Jolt/Jolt.h>
 #include <Jolt/Core/Factory.h>
+#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Character/CharacterBase.h>
+#include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <limits>
 #include <memory>
 #include <random>
@@ -68,8 +71,8 @@ bool Scene::initializeContainers(int containerPop, std::string fileName) {
         glm::vec3 containerPosition{0.0f, 0.0f, 0.0f};
         if (containers_.size() == 0) {
             containerPosition = {
-                sceneSize_.x / 2 + 2, 
-                sceneSize_.y / 2 + 2, 
+                sceneSize_.x / 2 , 
+                sceneSize_.y / 2 , 
                 0.0f
             };
         } else {
@@ -268,7 +271,72 @@ void Scene::initFloorBody(JPH::BodyInterface& bodies) {
     );
 }
 
+void Scene::initPlayerBody(Player& player, PhysicsSystem& physics_system) {
+    constexpr float radius = 0.3f;
+    constexpr float cylinderHalfHeight = 0.6f;
+    const glm::vec3& feet = player.position();
+
+    JPH::CharacterVirtualSettings settings;
+    settings.mShape =
+        new JPH::CapsuleShape(cylinderHalfHeight, radius);
+    settings.mUp = JPH::Vec3::sAxisZ();
+
+    playerCharacter_ = new JPH::CharacterVirtual(
+        &settings,
+        JPH::RVec3(
+            feet.x, feet.y,
+            feet.z + cylinderHalfHeight + radius
+        ),
+        JPH::Quat::sRotation(
+            JPH::Vec3::sAxisX(), glm::radians(90.0f)
+        ),
+        &physics_system
+    );
+}
+
+void Scene::playerCharacterUpdate(
+    Player& player,
+    float deltaTime,
+    JPH::PhysicsSystem& physics_system,
+    JPH::TempAllocator& temp_allocator
+) {
+    const glm::vec3& requested = player.velocity();
+    float verticalSpeed = playerCharacter_->GetLinearVelocity().GetZ();
+    playerCharacter_->UpdateGroundVelocity();
+
+    const float groundVerticalSpeed =
+        playerCharacter_->GetGroundVelocity().GetZ();
+    
+    if (playerCharacter_->GetGroundState() == GroundState::OnGround &&
+        verticalSpeed <= groundVerticalSpeed) {
+        verticalSpeed = groundVerticalSpeed;
+    }
+    JPH::Vec3 velocity(requested.x, requested.y, verticalSpeed);
+    velocity += physics_system.GetGravity() * deltaTime;
+    playerCharacter_->SetLinearVelocity(velocity);
+    playerCharacter_->Update(
+        deltaTime, 
+        physics_system.GetGravity(),
+        physics_system.GetDefaultBroadPhaseLayerFilter(Layers::MOVING), 
+        physics_system.GetDefaultLayerFilter(Layers::MOVING), 
+        {},
+        {},
+        temp_allocator
+    );
+    const JPH::RVec3 position = playerCharacter_->GetPosition();
+    constexpr float radius = 0.3f;
+    constexpr float cylinderHalfHeight = 0.6f;
+    player.setPosition(
+        glm::vec3(
+            static_cast<float>(position.GetX()),
+            static_cast<float>(position.GetY()),
+            static_cast<float>(position.GetZ()) - (cylinderHalfHeight + radius)
+        )
+    );
+}
+
 void Scene::cleanupPhysics(JPH::BodyInterface& bodies) {
+    playerCharacter_ = nullptr;
     for (const JPH::BodyID& id : containerBodies_) {
         bodies.RemoveBody(id);
         bodies.DestroyBody(id);
