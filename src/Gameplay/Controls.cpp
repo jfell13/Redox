@@ -27,6 +27,7 @@ PlayerControls::PlayerControls(const glm::vec3& initialPosition)
 void PlayerControls::updateControls(GLFWwindow* window, float deltaTime) {
     updateCamera(window, deltaTime);
     updateMovement(window, deltaTime);
+    playerJump(window);
 }
 
 void PlayerControls::updateCamera(GLFWwindow* window, float deltaTime) {
@@ -109,6 +110,16 @@ void PlayerControls::updateMovement(GLFWwindow* window, float deltaTime) {
     }
 }
 
+bool PlayerControls::playerJump(GLFWwindow* window) {
+    const bool spaceDown = pressed(window, GLFW_KEY_SPACE);
+
+    if (spaceDown && !spaceWasDown_) {
+        jumpRequested_ = true;
+    }
+
+    spaceWasDown_ = spaceDown;
+    return jumpRequested_;
+}
 glm::mat4 PlayerControls::viewMatrix() const {
     const glm::vec3 cameraPosition = calculateCameraPosition(
         cameraRadius_, cameraAzimuth_, cameraElevation_, position_);

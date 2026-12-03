@@ -26,6 +26,8 @@ class Player {
         );
         const glm::vec3& position() const { return controls_.position(); }
         const glm::vec3& velocity() const { return controls_.velocity(); }
+        const bool& jumpRequested() const { return controls_.jumpRequested(); }
+        bool consumeJumpRequest() { return controls_.consumeJumpRequest(); }
         void setPosition(const glm::vec3& position) {
             controls_.setPosition(position);
         }

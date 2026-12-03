@@ -311,6 +311,13 @@ void Scene::playerCharacterUpdate(
         verticalSpeed <= groundVerticalSpeed) {
         verticalSpeed = groundVerticalSpeed;
     }
+    const bool jumpRequested = player.consumeJumpRequest();
+    if (jumpRequested && 
+        playerCharacter_->GetGroundState() == GroundState::OnGround &&
+        verticalSpeed <= groundVerticalSpeed
+    ) {
+        verticalSpeed = groundVerticalSpeed + 5.0f;
+    }
     JPH::Vec3 velocity(requested.x, requested.y, verticalSpeed);
     velocity += physics_system.GetGravity() * deltaTime;
     playerCharacter_->SetLinearVelocity(velocity);
