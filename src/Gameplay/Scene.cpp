@@ -73,7 +73,7 @@ bool Scene::initializeContainers(int containerPop, std::string fileName) {
             containerPosition = {
                 sceneSize_.x / 2 , 
                 sceneSize_.y / 2 , 
-                0.0f
+                5.0f
             };
         } else {
             containerPosition = {
@@ -119,7 +119,7 @@ void Scene::beginFrame(Renderer& renderer, const Player& player, int width, int 
 }
 
 void Scene::draw(Renderer& renderer, const Player& player) {
-    renderer.drawXYPlane(glm::vec2(sceneSize_.x, sceneSize_.y));
+    // renderer.drawXYPlane(glm::vec2(sceneSize_.x, sceneSize_.y));
     const glm::vec3 particleColor(1.0f, 0.5f, 0.2f);
     for (const auto& chest : containers_) {
         renderer.drawModel(

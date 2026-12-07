@@ -7,6 +7,7 @@
 constexpr float PI = 3.14159265358979323846f;
 
 class Model;
+struct MaterialRange;
 
 class Renderer {
 public:
@@ -44,6 +45,16 @@ public:
         float radius,
         const glm::vec3& color
     );
+    void uploadTerrain(
+        const std::vector<glm::vec3>& vertices,
+        const std::vector<unsigned int>& indices,
+        const std::vector<glm::vec2>& uvs
+    );
+
+    void drawTerrain(
+        const std::vector<MaterialRange>& materialRanges,  
+        const glm::vec3& color
+    );
     void cleanup();
 private:
     GLuint shaderProgram = 0;
@@ -56,10 +67,18 @@ private:
     GLint viewLoc = -1;
     GLint projectionLoc = -1;
     GLint colorLoc = -1;
+    GLint textureLoc = -1;
+    GLint hasTextureLoc = -1;
     GLuint planeVAO = 0;
     GLuint planeVBO = 0;
+    GLuint terrainVAO = 0;
+    GLuint terrainVBO = 0;
+    GLuint terrainUVBO = 0;
+    GLuint terrainEBO = 0;
+    GLsizei terrainIndexCount = 0;
     void drawBoxAt(const glm::vec3& position, const glm::vec3& size);
 };
+
 void generateSphere(
     float radius,
     unsigned int sectors,

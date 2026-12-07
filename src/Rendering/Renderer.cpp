@@ -13,27 +13,57 @@ bool Renderer::initialize(
     
 ) {
     
-    const char* vertexShaderSource = "#version 330 core\n"
-        "layout (location = 0) in vec3 aPos;\n"
-        "uniform mat4 model;\n"
-        "uniform mat4 view;\n"
-        "uniform mat4 projection;\n"
-        "void main() {\n"
-        "gl_Position =\n"
-        "projection *\n"
-        "view *\n"
-        "model *\n"
-        "vec4(aPos, 1.0);\n"
-        "}\n";
+    // const char* vertexShaderSource = "#version 330 core\n"
+    //     "layout (location = 0) in vec3 aPos;\n"
+    //     "uniform mat4 model;\n"
+    //     "uniform mat4 view;\n"
+    //     "uniform mat4 projection;\n"
+    //     "void main() {\n"
+    //     "gl_Position =\n"
+    //     "projection *\n"
+    //     "view *\n"
+    //     "model *\n"
+    //     "vec4(aPos, 1.0);\n"
+    //     "}\n";
 
-    const char* fragmentShaderSource = 
-        "#version 330 core\n"
-        "out vec4 FragColor;\n"
-        "uniform vec3 objectColor;\n"
-        "void main() {\n"
-        "FragColor = vec4(objectColor, 1.0);\n"
-        "}\n";
-    
+    const char* vertexShaderSource = R"(
+    #version 330 core
+    layout(location = 0) in vec3 aPos;
+    layout(location = 1) in vec2 aUV;
+
+    uniform mat4 model;
+    uniform mat4 view;
+    uniform mat4 projection;
+
+    out vec2 textureUV;
+
+    void main() {
+        textureUV = aUV;
+        gl_Position = projection * view * model * vec4(aPos, 1.0);
+    }
+    )";
+    // const char* fragmentShaderSource = 
+    //     "#version 330 core\n"
+    //     "out vec4 FragColor;\n"
+    //     "uniform vec3 objectColor;\n"
+    //     "void main() {\n"
+    //     "FragColor = vec4(objectColor, 1.0);\n"
+    //     "}\n";
+    const char* fragmentShaderSource = R"(
+    #version 330 core
+    in vec2 textureUV;
+    out vec4 FragColor;
+
+    uniform vec3 objectColor;
+    uniform sampler2D baseColorTexture;
+    uniform bool hasBaseColorTexture;
+    void main() {
+        vec4 baseColor = vec4(objectColor, 1.0);
+        if (hasBaseColorTexture)
+            baseColor *= texture(baseColorTexture, textureUV);
+        FragColor = baseColor;
+    }
+    )";
     // Compile vertex shader
     GLuint vertexShader = glCreateShader(GL_VERTEX_SHADER);
 
@@ -126,6 +156,8 @@ bool Renderer::initialize(
 
     // Retrieve uniform locations
     colorLoc = glGetUniformLocation(shaderProgram, "objectColor");
+    textureLoc = glGetUniformLocation(shaderProgram, "baseColorTexture");
+    hasTextureLoc = glGetUniformLocation(shaderProgram, "hasBaseColorTexture");
     modelLoc = glGetUniformLocation(shaderProgram, "model");
     viewLoc = glGetUniformLocation(shaderProgram, "view");
     projectionLoc = glGetUniformLocation(shaderProgram, "projection");
@@ -267,6 +299,12 @@ bool Renderer::initialize(
 }
 
 void Renderer::cleanup() {
+    glDeleteVertexArrays(1, &terrainVAO);
+    glDeleteBuffers(1, &terrainVBO);
+    glDeleteBuffers(1, &terrainUVBO);
+    glDeleteBuffers(1, &terrainEBO);
+    terrainVAO = terrainVBO = terrainUVBO = terrainEBO = 0;
+    terrainIndexCount = 0;
     glDeleteVertexArrays(1, &boxVAO);
     glDeleteBuffers(1, &boxVBO);
     glDeleteBuffers(1, &boxEBO);
@@ -380,6 +418,7 @@ void Renderer::beginFrame(
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     glUseProgram(shaderProgram);
+    glUniform1i(hasTextureLoc, GL_FALSE);
 
     glUniformMatrix4fv(
         viewLoc,
@@ -483,6 +522,90 @@ void Renderer::drawModel(const Model& model, const glm::mat4& transform,
     for (const auto& range : model.materialRanges) {
         const glm::vec3& diffuse = range.hasDiffuse ? range.diffuse : color;
         glUniform3fv(colorLoc, 1, glm::value_ptr(diffuse));
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, range.baseColorTexture);
+        glUniform1i(textureLoc, 0);
+        glUniform1i(hasTextureLoc, range.baseColorTexture != 0);
         glDrawArrays(GL_TRIANGLES, range.first, range.count);
     }
+    glUniform1i(hasTextureLoc, GL_FALSE);
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void Renderer::uploadTerrain(
+    const std::vector<glm::vec3>& vertices,
+    const std::vector<unsigned int>& indices,
+    const std::vector<glm::vec2>& uvs
+) {
+    if (terrainVAO == 0) {
+        glGenVertexArrays(1, &terrainVAO);
+        glGenBuffers(1, &terrainVBO);
+        glGenBuffers(1, &terrainEBO);
+        glGenBuffers(1, &terrainUVBO);
+    }
+    glBindVertexArray(terrainVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, terrainVBO);
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        vertices.size() * sizeof(glm::vec3),
+        vertices.data(),
+        GL_STATIC_DRAW
+    );
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, terrainEBO);
+    glBufferData(
+        GL_ELEMENT_ARRAY_BUFFER,
+        indices.size() * sizeof(unsigned int),
+        indices.data(),
+        GL_STATIC_DRAW
+    );
+    glBindBuffer(GL_ARRAY_BUFFER, terrainUVBO);
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        uvs.size() * sizeof(glm::vec2),
+        uvs.data(),
+        GL_STATIC_DRAW
+    );
+
+    glVertexAttribPointer(
+        1, 2, GL_FLOAT, GL_FALSE, sizeof(glm::vec2), nullptr
+    );
+    glEnableVertexAttribArray(1);
+    glBindBuffer(GL_ARRAY_BUFFER, terrainVBO);
+    glVertexAttribPointer(
+        0, 3, GL_FLOAT, GL_FALSE, sizeof(glm::vec3), nullptr
+    );
+    glEnableVertexAttribArray(0);
+    terrainIndexCount = static_cast<GLsizei>(indices.size());
+    glBindVertexArray(0);
+}
+
+void Renderer::drawTerrain(
+    const std::vector<MaterialRange>& materialRanges, 
+    const glm::vec3& color
+) {
+   if (terrainVAO==0 || terrainIndexCount==0) {
+    return;
+   }
+   const glm::mat4 model(1.0f);
+   glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(model));
+   glUniform3fv(colorLoc, 1, glm::value_ptr(color));
+
+   glBindVertexArray(terrainVAO);
+   if (materialRanges.empty()) {
+       glUniform1i(hasTextureLoc, GL_FALSE);
+       glDrawElements(GL_TRIANGLES, terrainIndexCount, GL_UNSIGNED_INT, nullptr);
+   }
+   for (const auto& range : materialRanges) {
+        const glm::vec3& diffuse = 
+            range.hasDiffuse ? range.diffuse : color;
+        glUniform3fv(colorLoc, 1, glm::value_ptr(diffuse));
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, range.baseColorTexture);
+        glUniform1i(textureLoc, 0);
+        glUniform1i(hasTextureLoc, range.baseColorTexture != 0);
+        glDrawArrays(GL_TRIANGLES, range.first, range.count);
+    }
+    glUniform1i(hasTextureLoc, GL_FALSE);
+    glBindTexture(GL_TEXTURE_2D, 0);
+   glBindVertexArray(0);
 }

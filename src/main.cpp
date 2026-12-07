@@ -65,18 +65,18 @@ int main() {
     MyContactListener contact_listener;
 	physics_system.SetContactListener(&contact_listener);
     BodyInterface &body_interface = physics_system.GetBodyInterface();
-    BoxShapeSettings floor_shape_settings(JPH::Vec3(50.0f, 50.0f, 0.5f));
-	floor_shape_settings.SetEmbedded();
-    ShapeSettings::ShapeResult floor_shape_result = floor_shape_settings.Create();
-	ShapeRefC floor_shape = floor_shape_result.Get(); 
-    BodyCreationSettings floor_settings(
-        floor_shape, 
-        JPH::RVec3(50.0, 50.0, -0.5), 
-        Quat::sIdentity(), 
-        EMotionType::Static, 
-        Layers::NON_MOVING);
-	Body *floor = body_interface.CreateBody(floor_settings); // Note that if we run out of bodies this can return nullptr
-	body_interface.AddBody(floor->GetID(), EActivation::DontActivate);
+    // BoxShapeSettings floor_shape_settings(JPH::Vec3(50.0f, 50.0f, 0.5f));
+	// floor_shape_settings.SetEmbedded();
+    // ShapeSettings::ShapeResult floor_shape_result = floor_shape_settings.Create();
+	// ShapeRefC floor_shape = floor_shape_result.Get(); 
+    // BodyCreationSettings floor_settings(
+    //     floor_shape, 
+    //     JPH::RVec3(50.0, 50.0, -0.5), 
+    //     Quat::sIdentity(), 
+    //     EMotionType::Static, 
+    //     Layers::NON_MOVING);
+	// Body *floor = body_interface.CreateBody(floor_settings); // Note that if we run out of bodies this can return nullptr
+	// body_interface.AddBody(floor->GetID(), EActivation::DontActivate);
     // Now create a dynamic body to bounce on the floor
 	// Note that this uses the shorthand version of creating and adding a body to the world
 	BodyCreationSettings sphere_settings(new SphereShape(0.5f), JPH::RVec3(53.0, 50.0, 5.0), Quat::sIdentity(), EMotionType::Dynamic, Layers::MOVING);
@@ -169,42 +169,15 @@ float physicsAccumulator = 0.0f;
         glfwTerminate();
         return -1;
     }
+
+//// LOGGER WINDOW CREATION ////
     LoggerWindow loggerWindow(20.0f, 20.0f, 260.0f, 120.0f);
-    // Scene Initiialization
+//// Scene Initiialization ////
     Scene scene;
     scene.setStartingItems(startingItems);
     scene.initializeContainers(4, ReDox_CRATE_PATH);
-    scene.initFloorBody(body_interface);
+    // scene.initFloorBody(body_interface);
     scene.initContainerBodies(body_interface);
-///////// JOLT TEST //////////
-    // Container joltContainer(
-    //     glm::vec3(53.0, 50.0, 0.0),
-    //     12,
-    //     ReDox_CRATE_PATH
-    // );
-    // const AABB crateBounds = joltContainer.model().getWorldAABB(
-    //     joltContainer.model().modelBounds(),
-    //     joltContainer.modelTransform()
-    // );
-    // const glm::vec3 center = crateBounds.getCenter();
-    // const glm::vec3 halfExtents = crateBounds.getExtents();
-    // JPH::BodyCreationSettings crateSettings(
-    //     new JPH::BoxShape(JPH::Vec3(
-    //         halfExtents.x, halfExtents.y, halfExtents.z
-    //     )),
-    //     JPH::RVec3(center.x, center.y, center.z),
-    //     JPH::Quat::sIdentity(),
-    //     JPH::EMotionType::Static,
-    //     Layers::NON_MOVING
-    // );
-
-    // const JPH::BodyID crateBodyID =
-    //     body_interface.CreateAndAddBody(
-    //         crateSettings,
-    //         JPH::EActivation::DontActivate
-    //     );
-    // Container first = scene.getContainers()[0];
-    // glm::vec3 spherePosition(scene.getContainers()[0]->modelOrigin());
     body_interface.SetPosition(
         sphere_id,
         JPH::RVec3(
@@ -214,8 +187,24 @@ float physicsAccumulator = 0.0f;
         // JPH::RVec3(53.0f, 50.0f, 10.0f),
         JPH::EActivation::Activate
     );
-    // Player initiallization
-    glm::vec3 spawnPoint = glm::vec3(scene.sceneSize().x / 2, scene.sceneSize().y / 2, 5.0f);
+//////// TERRAIN TEST //////////
+    Terrain terrain;
+    // terrain.generatePit(101, glm::vec3(50.0f, 50.0f, 0.0f), 5.0f);
+    const glm::vec3 terrainPosition(
+        scene.sceneSize().x * 0.5f,
+        scene.sceneSize().y * 0.5f,
+        0.0f
+    );
+    if (!terrain.loadTerrain(ReDox_FARM_PATH, terrainPosition)) {
+        throw std::runtime_error("Could not load terrain");
+    }
+    renderer.uploadTerrain(terrain.vertices(), terrain.indices(), terrain.uvs());
+    BodyCreationSettings terrain_settings = terrain.setTerrainSettings();
+    BodyID terrain_id = body_interface.CreateAndAddBody(terrain_settings, EActivation::DontActivate);
+    terrain_id.IsInvalid();
+    // body_interface.ActivateBody(terrain_id);
+//// Player initiallization ////
+    glm::vec3 spawnPoint = glm::vec3(scene.sceneSize().x / 2, scene.sceneSize().y / 2, 0.0f);
     Player player(
         spawnPoint, 
         std::size_t(20),
@@ -324,7 +313,10 @@ float physicsAccumulator = 0.0f;
                 100.0f);
             scene.beginFrame(renderer, player, width, height);
             scene.draw(renderer, player);
-
+            renderer.drawTerrain(
+                terrain.materials(),
+                glm::vec3(0.4f, 0.3f, 0.2f)
+            );
             const JPH::RVec3 position =
             body_interface.GetCenterOfMassPosition(sphere_id);
 
@@ -360,6 +352,7 @@ float physicsAccumulator = 0.0f;
     player.cleanup();
     playerWindow.playerWindowCleanup();
     scene.sceneCleanup();
+    terrain.cleanup();
     renderer.cleanup();
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
@@ -372,6 +365,8 @@ float physicsAccumulator = 0.0f;
 	body_interface.RemoveBody(sphere_id);
 	// Destroy the sphere. After this the sphere ID is no longer valid.
 	body_interface.DestroyBody(sphere_id);
+    body_interface.RemoveBody(terrain_id);
+	body_interface.DestroyBody(terrain_id);
 	// Remove and destroy the floor
 	// body_interface.RemoveBody(floor->GetID());
 	// body_interface.DestroyBody(floor->GetID());

@@ -18,7 +18,7 @@
 
 using GroundState = JPH::CharacterBase::EGroundState;
 
-class Scene{
+class Scene {
     public:
         void setStartingItems(std::vector<Item> startingItems);
         void loadCatalog(std::string fileName);

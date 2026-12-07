@@ -143,6 +143,7 @@ target_compile_definitions(ReDox PRIVATE
     ReDox_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/stylized-character.obj"
     ReDox_ITEMS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/data/items.json"
     ReDox_CRATE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/Crate.glb"
+    ReDox_FARM_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/gigantic-tundra-terrain.glb"
     ReDox_ICONS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/icons"
 )
 target_compile_definitions(ui PRIVATE

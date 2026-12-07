@@ -15,7 +15,7 @@
 #include <Jolt/Jolt.h>
 
 
-class Container{
+class Container {
     public:
         explicit Container(
             const glm::vec3& spawnPosition,
@@ -39,7 +39,6 @@ class Container{
         void cleanup() { 
             inventoryWindow_.cleanup();
             model_.cleanup();
-
         }
 
         bool isClicked(
@@ -61,6 +60,45 @@ class Container{
 
 };
 
-class Wall{};
+class Wall {
+    public:
+        explicit Wall(
+            const glm::vec3& spawnPosition,
+            std::string fileName
+        );
+        const glm::vec3 modelOrigin() const; 
+        glm::mat4 modelTransform() const;
+        const Model& model() const { return model_; }
+        void cleanup() { return model_.cleanup(); }
+        const glm::vec3& position() const { return position_; }
+        JPH::BodyCreationSettings setWallSettings();
+    private:
+        glm::vec3 dimensions_;
+        glm::vec3 position_;
+        Model model_;
+        const float modelScale = 1.0f;
+};
+
+class Terrain {
+    public:
+        bool generatePit(
+            int edgeVerticesLength,
+            glm::vec3 centerPosition,
+            float pitDepth
+        );
+        
+        bool loadTerrain(std::string filename, const glm::vec3& position);
+        const std::vector<glm::vec3>& vertices() const { return vertices_;}
+        const std::vector<unsigned int>& indices() const { return indices_;}
+        const std::vector<MaterialRange>& materials() const { return model_.materials(); }
+        const std::vector<glm::vec2>& uvs() const { return model_.uvs(); }
+        void cleanup() { model_.cleanup(); }
+        JPH::BodyCreationSettings setTerrainSettings();
+    private:
+        const float terrainLength_ = 20.0f;
+        std::vector<glm::vec3> vertices_;
+        std::vector<unsigned int> indices_;
+        Model model_;
+};
 
 #endif

@@ -13,6 +13,13 @@
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
+struct MaterialRange {
+            GLint first;
+            GLsizei count;
+            glm::vec3 diffuse;
+            bool hasDiffuse;
+            GLuint baseColorTexture = 0;
+        };
 // Model Bounding Box based on shape
 struct AABB {
     glm::vec3 min{std::numeric_limits<float>::max()};
@@ -39,6 +46,10 @@ class Model {
         Model(const Model&) = delete;
         Model& operator=(const Model&) = delete;
         const AABB& modelBounds() const {return bounds_;}
+        const std::vector<glm::vec3>& vertices() const { return vertices_;}
+        const std::vector<unsigned int>& indices() const { return indices_;}
+        const std::vector<MaterialRange>& materials() const { return materialRanges; }
+        const std::vector<glm::vec2>& uvs() const { return modelUVs_; }
         AABB getWorldAABB(const AABB& modelBox, const glm::mat4& modelMatrix) const;
         bool load(const std::string& path);
         void cleanup();
@@ -52,15 +63,14 @@ class Model {
     private:
         friend class Renderer;
         AABB bounds_;
-        struct MaterialRange {
-            GLint first;
-            GLsizei count;
-            glm::vec3 diffuse;
-            bool hasDiffuse;
-        };
+        std::vector<glm::vec3> vertices_;
+        std::vector<unsigned int> indices_;
+        std::vector<glm::vec2> modelUVs_;
         std::vector<MaterialRange> materialRanges;
         GLuint vao = 0;
         GLuint vbo = 0;
+        GLuint uvbo = 0;
+        std::vector<GLuint> ownedTextures_;
         GLsizei vertexCount = 0;
         glm::vec3 boundsMin{0.0f};
         glm::vec3 boundsMax{0.0f};
