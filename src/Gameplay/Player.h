@@ -31,6 +31,9 @@ class Player {
         void setPosition(const glm::vec3& position) {
             controls_.setPosition(position);
         }
+        std::optional<glm::vec3> updateMoveTarget(std::optional<glm::vec3> newTarget ) { 
+            return controls_.updateMoveTarget(newTarget); 
+        }
         const glm::vec3 modelOrigin() const; 
         glm::mat4 modelTransform() const;
         const Model& model() const { return model_; }

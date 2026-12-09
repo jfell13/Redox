@@ -170,24 +170,11 @@ float physicsAccumulator = 0.0f;
         return -1;
     }
 
-//// LOGGER WINDOW CREATION ////
+/////// LOGGER WINDOW CREATION           //////////
     LoggerWindow loggerWindow(20.0f, 20.0f, 260.0f, 120.0f);
-//// Scene Initiialization ////
+/////// SCENE INIT                      //////////
     Scene scene;
-    scene.setStartingItems(startingItems);
-    scene.initializeContainers(4, ReDox_CRATE_PATH);
-    // scene.initFloorBody(body_interface);
-    scene.initContainerBodies(body_interface);
-    body_interface.SetPosition(
-        sphere_id,
-        JPH::RVec3(
-            scene.sceneSize().x / 2, 
-            scene.sceneSize().y / 2, 
-            scene.sceneSize().z + 15.0f),
-        // JPH::RVec3(53.0f, 50.0f, 10.0f),
-        JPH::EActivation::Activate
-    );
-//////// TERRAIN TEST //////////
+//////// TERRAIN INIT                   //////////
     Terrain terrain;
     // terrain.generatePit(101, glm::vec3(50.0f, 50.0f, 0.0f), 5.0f);
     const glm::vec3 terrainPosition(
@@ -203,7 +190,22 @@ float physicsAccumulator = 0.0f;
     BodyID terrain_id = body_interface.CreateAndAddBody(terrain_settings, EActivation::DontActivate);
     terrain_id.IsInvalid();
     // body_interface.ActivateBody(terrain_id);
-//// Player initiallization ////
+//////// SETTING STARTING SCENE ITEMS                   //////////
+    scene.setStartingItems(startingItems);
+//////// CONTAINERS INIT                   //////////
+    scene.initializeContainers(4, ReDox_CRATE_PATH, terrain);
+    // scene.initFloorBody(body_interface);
+    scene.initContainerBodies(body_interface);
+    body_interface.SetPosition(
+        sphere_id,
+        JPH::RVec3(
+            scene.sceneSize().x / 2, 
+            scene.sceneSize().y / 2, 
+            scene.sceneSize().z + 15.0f),
+        // JPH::RVec3(53.0f, 50.0f, 10.0f),
+        JPH::EActivation::Activate
+    );
+/////// PLAYER INIT ///////
     glm::vec3 spawnPoint = glm::vec3(scene.sceneSize().x / 2, scene.sceneSize().y / 2, 0.0f);
     Player player(
         spawnPoint, 
@@ -212,6 +214,7 @@ float physicsAccumulator = 0.0f;
         startingItems
     );
     scene.initPlayerBody(player, physics_system);
+    
     PlayerWindow playerWindow;
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
@@ -329,18 +332,42 @@ float physicsAccumulator = 0.0f;
                 0.5f,
                 glm::vec3(1.0f, 0.3f, 0.1f)
             );
-            // Clicking on Chest; Opening Window
+            ImVec2 mousePos = ImGui::GetMousePos();
+            glm::vec3 rayOrigin = glm::vec3(glm::inverse(view)[3]);
+            int windowWidth = 0;
+            int windowHeight = 0;
+            glfwGetWindowSize(window, &windowWidth, &windowHeight);
+            glm::vec3 rayDirection = player.GetRayFromMouse(
+                mousePos.x, mousePos.y, windowWidth, 
+                windowHeight, view, projection
+            );
+// Clicking Effects: Opens chest and Moves Player
             if (!io.WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                ImVec2 mousePos = ImGui::GetMousePos();
-                glm::vec3 rayOrigin = glm::vec3(glm::inverse(view)[3]);
-                int windowWidth = 0;
-                int windowHeight = 0;
-                glfwGetWindowSize(window, &windowWidth, &windowHeight);
-                glm::vec3 rayDirection = player.GetRayFromMouse(
-                    mousePos.x, mousePos.y, windowWidth, 
-                    windowHeight, view, projection
-                );
-                scene.objectHit(rayOrigin, rayDirection);
+ 
+                // Single Click on Container -> opens window ; movement inclusion later
+                scene.objectHit(rayOrigin,rayDirection);
+       
+                // if (!io.WantCaptureMouse &&
+                //     ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+
+                //     const bool clickedContainer =
+                //         scene.objectHit(rayOrigin, rayDirection);
+
+                //     if (!clickedContainer &&
+                //         ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                //         if (const auto hit = terrain.rayHit(rayOrigin, rayDirection)) {
+                //             player.updateMoveTarget(*hit);
+                //         }
+                //     }
+                // }
+            }
+// Double Clicking Effects: Moves Player
+            if (!io.WantCaptureMouse &&
+                ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                std::optional<glm::vec3> hit = terrain.rayHit(rayOrigin, rayDirection);
+                if (hit) {
+                    player.updateMoveTarget(*hit);
+                }
             }
             scene.containerWindow(player);
             loggerWindow.draw();

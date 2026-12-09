@@ -2,6 +2,7 @@
 #include <Inventory.h>
 #include <Item.h>
 #include <Model.h>
+#include <Collisions.h>
 #include <optional>
 #include <glm/glm.hpp>
 #include <iostream>
@@ -65,10 +66,7 @@ glm::mat4 Container::modelTransform() const {
 }
 
 bool Container::isClicked(
-    const glm::vec3& rayOrigin,
-    const glm::vec3& rayDir,
-    float& hitDistance
-) {
+    const glm::vec3& rayOrigin, const glm::vec3& rayDir, float& hitDistance) {
     if (!clicker_) {
         return false;
     }
@@ -149,7 +147,7 @@ JPH::BodyCreationSettings Wall::setWallSettings() {
     );
     return settings;
 }
-
+/////// TERRAIN CLASS
 bool Terrain::generatePit(
     int edgeVerticesLength,
     glm::vec3 centerPosition,
@@ -189,6 +187,7 @@ bool Terrain::generatePit(
     return true;
 }
 
+
 bool Terrain::loadTerrain(std::string filename, const glm::vec3& position) {
     if (!model_.load(filename)) {
         return false;
@@ -215,7 +214,7 @@ bool Terrain::loadTerrain(std::string filename, const glm::vec3& position) {
             anchor = vertex;
         }
     }
-
+//// Terrain vertices are adjusted to world-space
     for (glm::vec3& vertex : vertices_) {
         vertex = vertex - anchor + position;
     }
@@ -257,3 +256,42 @@ JPH::BodyCreationSettings Terrain::setTerrainSettings() {
     return settings;
 }
 
+// Möller–Trumbore algorithm for ray detection
+std::optional<glm::vec3> Terrain::rayHit(
+    const glm::vec3& rayOrigin, 
+    const glm::vec3& rayDir
+) const {
+    std::optional<glm::vec3> nearestHit;
+    std::optional<float> nearestDistanceSquared; 
+    
+    for (std::size_t i = 0; i + 2 < indices_.size(); i += 3) {
+        const glm::vec3& v1 = vertices_[indices_[i]];
+        const glm::vec3& v2 = vertices_[indices_[i+1]];
+        const glm::vec3& v3 = vertices_[indices_[i+2]];
+
+        const auto hit = intersectRayTriangle(
+            rayOrigin, rayDir, v1, v2, v3
+        ); 
+
+        if (hit) {
+            const glm::vec3 offset = *hit - rayOrigin;
+            const float distanceSquared = glm::dot(offset, offset);
+
+            if (!nearestDistanceSquared || distanceSquared < *nearestDistanceSquared) {
+                nearestHit = hit;
+                nearestDistanceSquared = distanceSquared;
+            }
+        }
+    }
+    return nearestHit;
+}
+
+float Terrain::maxZ() const {
+    float maxZ = std::numeric_limits<float>::lowest();
+    for (glm::vec3 vertex : vertices_) {
+        if (vertex.z > maxZ) {
+            maxZ = vertex.z;
+        }
+    }
+    return maxZ;
+}

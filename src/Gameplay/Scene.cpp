@@ -42,7 +42,11 @@ void Scene::loadCatalog(std::string fileName) {
     catalog_.load(fileName);
 }
 
-bool Scene::initializeContainers(int containerPop, std::string fileName) {
+bool Scene::initializeContainers(
+    int containerPop, 
+    std::string fileName,
+    const Terrain& terrain
+) {
     if (containerPop < 0) {
         return false;
     }
@@ -65,33 +69,47 @@ bool Scene::initializeContainers(int containerPop, std::string fileName) {
     std::random_device rd;
     std::mt19937 gen(rd());
     int consecutiveFailures = 0;
+    glm::vec3 rayDir{0.0f,0.0f,-1.0f};
+    const float maxHeight = terrain.maxZ() + 1.0f;
 
     while (containers_.size() < targetPopulation &&
            consecutiveFailures < maxConsecutiveFailures) {
-        glm::vec3 containerPosition{0.0f, 0.0f, 0.0f};
-        if (containers_.size() == 0) {
-            containerPosition = {
-                sceneSize_.x / 2 , 
-                sceneSize_.y / 2 , 
-                5.0f
-            };
-        } else {
-            containerPosition = {
+        // glm::vec3 containerPosition{0.0f, 0.0f, 0.0f};
+        // if (containers_.size() == 0) {
+        //     containerPosition = {
+        //         sceneSize_.x / 2 , 
+        //         sceneSize_.y / 2 , 
+        //         5.0f
+        //     };
+        // } else {
+        //     containerPosition = {
+        //         distLengthX(gen),
+        //         distLengthY(gen),
+        //         0.0f
+        //     };
+        // }
+        glm::vec3 initOrigin = {
                 distLengthX(gen),
                 distLengthY(gen),
-                0.0f
-            };
-        }
+                maxHeight
+        };
+        std::optional<glm::vec3> containerPosition = terrain.rayHit(initOrigin, rayDir);
 
-        const bool overlaps = std::any_of(
-            containers_.begin(), containers_.end(),
-            [&containerPosition](const auto& container) {
-                return glm::distance(containerPosition, container->position()) < 10.0f;
-            });
-
-        if (overlaps) {
+        if (!containerPosition) {
             ++consecutiveFailures;
             continue;
+        } else {
+            const bool overlaps = std::any_of(
+                containers_.begin(), containers_.end(),
+                [&containerPosition](const auto& container) {
+                    return glm::distance(
+                        *containerPosition, container->position()) < 10.0f;
+            });
+
+            if (overlaps) {
+                ++consecutiveFailures;
+                continue;
+            }
         }
 
         std::vector<Item> contents = startingItems_;
@@ -101,7 +119,7 @@ bool Scene::initializeContainers(int containerPop, std::string fileName) {
         }
         
         containers_.push_back(std::make_unique<Container>(
-            containerPosition, inventoryCapacity, fileName, contents));
+            *containerPosition, inventoryCapacity, fileName, contents));
         consecutiveFailures = 0;
     }
 
@@ -136,7 +154,7 @@ void Scene::draw(Renderer& renderer, const Player& player) {
     );
 }
 
-void Scene::objectHit(glm::vec3 rayOrigin, glm::vec3 rayDirection) {
+bool Scene::objectHit(glm::vec3 rayOrigin, glm::vec3 rayDirection) {
     Container* nearestContainer = nullptr;
     float nearestDistance = std::numeric_limits<float>::max();
     for (std::size_t index = 0; index < containers_.size(); ++index) {
@@ -147,11 +165,14 @@ void Scene::objectHit(glm::vec3 rayOrigin, glm::vec3 rayDirection) {
                 nearestDistance = candidateDistance;
                 nearestContainer = &chest;
             }
+            // return true;
         }
     }
     if (nearestContainer) {
         nearestContainer->invOpen = true;
+        return true;
     }
+    return false;
 }
 
 void Scene::containerWindow(Player& player) {
@@ -295,10 +316,8 @@ void Scene::initPlayerBody(Player& player, PhysicsSystem& physics_system) {
 }
 
 void Scene::playerCharacterUpdate(
-    Player& player,
-    float deltaTime,
-    JPH::PhysicsSystem& physics_system,
-    JPH::TempAllocator& temp_allocator
+    Player& player, float deltaTime, 
+    JPH::PhysicsSystem& physics_system, JPH::TempAllocator& temp_allocator
 ) {
     const glm::vec3& requested = player.velocity();
     float verticalSpeed = playerCharacter_->GetLinearVelocity().GetZ();
@@ -362,3 +381,52 @@ void Scene::sceneCleanup() {
     }
 }
 
+// std::optional<glm::vec3>  Scene::intersectMollerTrumbore(
+//     const Ray& ray, 
+//     const Triangle& tri, 
+//     bool backface_culling = false
+// ) {
+//     constexpr double EPSILON = 1e-8;
+
+//     const Vec3 edge1 = tri.v1 - tri.v0;
+//     const Vec3 edge2 = tri.v2 - tri.v0;
+
+//     // Begin calculating determinant - also used to calculate u parameter
+//     const Vec3 pvec = cross(ray.direction, edge2);
+//     const double det = dot(edge1, pvec);
+
+//     if (backface_culling) {
+//         // If det is negative, the triangle is back-facing
+//         if (det < EPSILON) return std::nullopt;
+//     } else {
+//         // If det is near zero, the ray lies in the plane of the triangle
+//         if (std::abs(det) < EPSILON) return std::nullopt;
+//     }
+
+//     const double inv_det = 1.0 / det;
+
+//     // Calculate distance from v0 to ray origin
+//     const Vec3 tvec = ray.origin - tri.v0;
+
+//     // Calculate u parameter and test bounds
+//     const double u = dot(tvec, pvec) * inv_det;
+//     if (u < 0.0 || u > 1.0) return std::nullopt;
+
+//     // Prepare to test v parameter
+//     const Vec3 qvec = cross(tvec, edge1);
+
+//     // Calculate v parameter and test bounds
+//     const double v = dot(ray.direction, qvec) * inv_det;
+//     if (v < 0.0 || u + v > 1.0) return std::nullopt;
+
+//     // Calculate t, ray intersects triangle
+//     const double t = dot(edge2, qvec) * inv_det;
+
+//     // Ensure intersection is in front of the ray origin
+//     if (t > EPSILON) {
+//         Vec3 hit_point = ray.origin + (ray.direction * t);
+//         return HitResult{t, u, v, hit_point};
+//     }
+
+//     return std::nullopt;
+// }

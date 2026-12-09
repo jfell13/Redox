@@ -92,8 +92,12 @@ class Terrain {
         const std::vector<unsigned int>& indices() const { return indices_;}
         const std::vector<MaterialRange>& materials() const { return model_.materials(); }
         const std::vector<glm::vec2>& uvs() const { return model_.uvs(); }
+        float maxZ() const ;
         void cleanup() { model_.cleanup(); }
         JPH::BodyCreationSettings setTerrainSettings();
+
+        std::optional<glm::vec3> rayHit(const glm::vec3& rayOrigin, const glm::vec3& rayDir) const;
+
     private:
         const float terrainLength_ = 20.0f;
         std::vector<glm::vec3> vertices_;

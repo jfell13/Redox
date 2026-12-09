@@ -22,13 +22,14 @@ class Scene {
     public:
         void setStartingItems(std::vector<Item> startingItems);
         void loadCatalog(std::string fileName);
-        bool initializeContainers(int containerPop, std::string fileName);
+        bool initializeContainers(int containerPop, std::string fileName, const Terrain& terrain);
         const std::vector<std::unique_ptr<Container>>& getContainers() const { return containers_; }
         const glm::vec3& sceneSize() const { return sceneSize_; }
         const std::unordered_map<std::string, GLuint>& icons() const { return iconTextures_; }
         void beginFrame(Renderer& renderer, const Player& player, int width, int height);
         void draw(Renderer& renderer, const Player& player);
-        void objectHit(glm::vec3 rayOrigin, glm::vec3 rayDirection);
+        bool objectHit(glm::vec3 rayOrigin, glm::vec3 rayDirection);
+        
         void containerWindow(Player& player);
         void playerItemTransfer(Player& player, std::optional<std::size_t> clickedSlot);
         bool collisionDetection(Player& player);
@@ -37,12 +38,16 @@ class Scene {
         void initFloorBody(JPH::BodyInterface& bodies);
         void initPlayerBody(Player& player, PhysicsSystem& physics_system);
         void playerCharacterUpdate(
-            Player& player,
-            float deltaTime,
-            JPH::PhysicsSystem& physics_system,
-            JPH::TempAllocator& temp_allocator
+            Player& player, float deltaTime,
+            JPH::PhysicsSystem& physics_system, JPH::TempAllocator& temp_allocator
         );
         void cleanupPhysics(JPH::BodyInterface& bodies);
+        // std::optional<glm::vec3> intersectMollerTrumbore(
+        //     const glm::vec3& rayOrigin, 
+        //     const glm::vec3& rayDir, 
+        //     bool backface_culling = false,
+
+        // );
         void sceneCleanup();
     private:
         const glm::vec3 sceneSize_ = glm::vec3(100.0f, 100.0f, 50.0f);

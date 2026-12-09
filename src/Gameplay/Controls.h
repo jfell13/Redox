@@ -2,6 +2,7 @@
 #define CONTROLS_H
 #include <iostream>
 #include <glm/glm.hpp>
+#include <optional>
 
 struct GLFWwindow;
 
@@ -11,6 +12,8 @@ public:
 
     void updateControls(GLFWwindow* window, float deltaTime);
     glm::mat4 viewMatrix() const;
+
+    std::optional<glm::vec3> updateMoveTarget(std::optional<glm::vec3> newTarget ) { return moveTarget_ = newTarget; } 
 
     const glm::vec3& position() const { return position_; }
     const glm::vec3& velocity() const { return velocity_; }
@@ -26,8 +29,6 @@ public:
     void setPosition(const glm::vec3& position) {
         position_ = position;
     }
-    
-    // bool leftClick(GLFWwindow* window);
 
 private:
     void updateCamera(GLFWwindow* window, float deltaTime);
@@ -42,6 +43,7 @@ private:
     float cameraAzimuth_;
     float cameraElevation_;
     float cameraRadius_ = 18.0f;
+    std::optional<glm::vec3> moveTarget_;
 };
 
 #endif // CONTROLS_H

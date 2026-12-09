@@ -55,6 +55,7 @@ void PlayerControls::updateCamera(GLFWwindow* window, float deltaTime) {
 }
 
 void PlayerControls::updateMovement(GLFWwindow* window, float deltaTime) {
+    
     const float turnInput =
         static_cast<float>(pressed(window, GLFW_KEY_A)) -
         static_cast<float>(pressed(window, GLFW_KEY_D));
@@ -101,12 +102,42 @@ void PlayerControls::updateMovement(GLFWwindow* window, float deltaTime) {
     if (pressed(window, GLFW_KEY_E)) movement += right;
 
     constexpr float movementSpeed = 3.0f;
+    constexpr float arrivalDistance = 0.15f;
+
+    const bool keyboardMovement =
+        movingForward || movingBackward ||
+        pressed(window, GLFW_KEY_Q) ||
+        pressed(window, GLFW_KEY_E) ||
+        turnInput != 0.0f;
+
+    if (keyboardMovement) {
+        moveTarget_.reset();
+    }
+
+    velocity_ = glm::vec3(0.0f);
+
     if (glm::length(movement) > 0.0f) {
-        const glm::vec3 direction = glm::normalize(movement);
-        // position_ += direction * movementSpeed * deltaTime;
-        velocity_ = direction * movementSpeed;
-    } else {
-        velocity_ = {0.0f, 0.0f, 0.0f};
+        velocity_ = glm::normalize(movement) * movementSpeed;
+    } else if (moveTarget_) {
+        // Click-movement branch
+        glm::vec3 offset = *moveTarget_ - position_;
+        offset.z = 0.0f;
+
+        const float distance = glm::length(offset);
+
+        if (distance <= arrivalDistance) {
+            moveTarget_.reset();
+        } else if (deltaTime > 0.0f) {
+            const float speed =
+                glm::min(movementSpeed, distance / deltaTime);
+
+            const glm::vec3 direction = offset / distance;
+
+            velocity_ = direction * speed;
+            // Turns model to face click movement
+            yaw_ = std::atan2(direction.y, direction.x)
+                - modelForwardAngle;
+        }
     }
 }
 

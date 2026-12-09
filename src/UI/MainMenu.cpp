@@ -32,21 +32,16 @@ void MainMenu::draw() {
     configureMainMenu();
     if (ImGui::Begin("Main Menu")) {
         if (ImGui::Button("New Game")) {
-            std::cout << "New Game Button was pressed!" << std::endl;
             Game_ = true;
         }
         if (ImGui::Button("Continue")) {
-            std::cout << "Continue Button was pressed!" << std::endl;
             Game_ = true;
         }
         if (ImGui::Button("Load Game")) {
-            std::cout << "Load Game Button was pressed!" << std::endl;
         }
         if (ImGui::Button("Settings")) {
-            std::cout << "Settings Button was pressed!" << std::endl;
         }
         if (ImGui::Button("Exit")) {
-            std::cout << "Exit Button was pressed!" << std::endl;
             Quit_ = true;
         }
     }
