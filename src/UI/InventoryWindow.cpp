@@ -59,6 +59,8 @@ std::optional<std::size_t> InventoryWindow::drawContents(const Inventory& invent
                 clickedSlot = i;
             }
 
+            
+
             ImGui::PopStyleVar();
             ImGui::PopID();
         }

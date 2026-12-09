@@ -43,7 +43,6 @@ Container::Container(
             "Could not load model: " + fileName
         );
     }
-    clicker_.emplace(&model_);
 }
 
 const glm::vec3 Container::modelOrigin() const {
@@ -67,12 +66,7 @@ glm::mat4 Container::modelTransform() const {
 
 bool Container::isClicked(
     const glm::vec3& rayOrigin, const glm::vec3& rayDir, float& hitDistance) {
-    if (!clicker_) {
-        return false;
-    }
-
-    clicker_->transform = modelTransform();
-    return clicker_->IsClicked(rayOrigin, rayDir, hitDistance);
+    return model_.isClicked(rayOrigin, rayDir, modelTransform(), hitDistance);
 }
 
 JPH::BodyCreationSettings Container::setCrateSettings() {

@@ -54,7 +54,6 @@ class Container {
         glm::vec3 position_;
         Inventory inventory_;
         Model model_;
-        std::optional<ClickableModel> clicker_;
         InventoryWindow inventoryWindow_;
         const float modelScale = 1.0f;//0.05f;
 

@@ -264,3 +264,62 @@ glm::vec3 Model::GetRayFromMouse(
     return glm::normalize(rayWorld);
 }
 
+bool Model::isClicked(
+    const glm::vec3& rayOrigin, 
+    const glm::vec3& rayDir, 
+    const glm::mat4& transform,
+    float& hitDistance
+) const {
+    // if (!model) return false;
+    
+    const glm::mat4 worldToLocal = glm::inverse(transform);
+    const glm::vec3 localOrigin(worldToLocal * glm::vec4(rayOrigin, 1.0f));
+    const glm::vec3 localDirection(worldToLocal * glm::vec4(rayDir, 0.0f));
+
+    // return intersectRayAABB(
+    //     localOrigin, localDirection, outDistance
+    // );
+
+    glm::vec3 invDir = 1.0f / localDirection; // IEEE 754 handles division by zero cleanly as +/-inf
+
+    glm::vec3 t0 = (bounds_.min - localOrigin) * invDir;
+    glm::vec3 t1 = (bounds_.max - localOrigin) * invDir;
+
+    glm::vec3 tmin = glm::min(t0, t1);
+    glm::vec3 tmax = glm::max(t0, t1);
+
+    float tNear = std::max({tmin.x, tmin.y, tmin.z});
+    float tFar  = std::min({tmax.x, tmax.y, tmax.z});
+
+    if (tNear > tFar || tFar < 0.0f) {
+        return false; // Ray misses the box or box is behind the camera
+    }
+
+    hitDistance = (tNear >= 0.0f) ? tNear : tFar;
+    return true;
+}
+
+// bool Model::intersectRayAABB(
+//     const glm::vec3& rayOrigin, 
+//     const glm::vec3& rayDir, 
+//     float& hitDistance
+// ) {
+//     glm::vec3 invDir = 1.0f / rayDir; // IEEE 754 handles division by zero cleanly as +/-inf
+
+//     glm::vec3 t0 = (bounds_.min - rayOrigin) * invDir;
+//     glm::vec3 t1 = (bounds_.max - rayOrigin) * invDir;
+
+//     glm::vec3 tmin = glm::min(t0, t1);
+//     glm::vec3 tmax = glm::max(t0, t1);
+
+//     float tNear = std::max({tmin.x, tmin.y, tmin.z});
+//     float tFar  = std::min({tmax.x, tmax.y, tmax.z});
+
+//     if (tNear > tFar || tFar < 0.0f) {
+//         return false; // Ray misses the box or box is behind the camera
+//     }
+
+//     hitDistance = (tNear >= 0.0f) ? tNear : tFar;
+//     return true;
+// }
+
