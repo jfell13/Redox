@@ -10,6 +10,7 @@
 #include <ItemCatalog.h>
 #include <Objects.h>
 #include <Player.h>
+#include <NonPlayerEntities.h>
 #include <Renderer.h>
 #include <JoltEngine.h>
 #include <Jolt/Jolt.h>
@@ -18,6 +19,11 @@
 
 using GroundState = JPH::CharacterBase::EGroundState;
 
+struct NPCPhysics {
+    NPC* npc;
+    JPH::Ref<JPH::CharacterVirtual> character;
+};
+
 class Scene {
     public:
         void setStartingItems(std::vector<Item> startingItems);
@@ -25,6 +31,7 @@ class Scene {
         bool initializeContainers(int containerPop, std::string fileName, const Terrain& terrain);
         const std::vector<std::unique_ptr<Container>>& getContainers() const { return containers_; }
         const glm::vec3& sceneSize() const { return sceneSize_; }
+        std::vector<NPCPhysics>& getNPCs() { return npcCharacters_; }
         const std::unordered_map<std::string, GLuint>& icons() const { return iconTextures_; }
         void beginFrame(Renderer& renderer, const Player& player, int width, int height);
         void draw(Renderer& renderer, const Player& player);
@@ -43,9 +50,17 @@ class Scene {
         void resolveCollision(Player& player, glm::vec3 previousPosition);
         void initContainerBodies(JPH::BodyInterface& bodies);
         void initFloorBody(JPH::BodyInterface& bodies);
+        void initNPCBody(
+            NPC& npc, 
+            PhysicsSystem& physics_system
+        );
         void initPlayerBody(Player& player, PhysicsSystem& physics_system);
         void playerCharacterUpdate(
             Player& player, float deltaTime,
+            JPH::PhysicsSystem& physics_system, JPH::TempAllocator& temp_allocator
+        );
+        void npcCharacterUpdate(
+            NPCPhysics& npc_physics, float deltaTime,
             JPH::PhysicsSystem& physics_system, JPH::TempAllocator& temp_allocator
         );
         void cleanupPhysics(JPH::BodyInterface& bodies);
@@ -65,6 +80,7 @@ class Scene {
         std::vector<std::unique_ptr<Container>> containers_;
         std::vector<JPH::BodyID> containerBodies_;
         JPH::BodyID floorBodyID_;
+        std::vector<NPCPhysics> npcCharacters_;
         JPH::Ref<JPH::CharacterVirtual> playerCharacter_;
 };
 

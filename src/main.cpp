@@ -24,6 +24,7 @@
 #include <MainMenu.h>
 #include <MenuBar.h>
 #include <Model.h>
+#include <NonPlayerEntities.h>
 #include <Objects.h>
 #include <Player.h>
 #include <PlayerWindow.h>
@@ -192,9 +193,9 @@ float physicsAccumulator = 0.0f;
     BodyID terrain_id = body_interface.CreateAndAddBody(terrain_settings, EActivation::DontActivate);
     terrain_id.IsInvalid();
     // body_interface.ActivateBody(terrain_id);
-//////// SETTING STARTING SCENE ITEMS                   //////////
+    //////// SETTING STARTING SCENE ITEMS
     scene.setStartingItems(startingItems);
-//////// CONTAINERS INIT                   //////////
+    //////// CONTAINERS INIT
     scene.initializeContainers(4, ReDox_CRATE_PATH, terrain);
     // scene.initFloorBody(body_interface);
     scene.initContainerBodies(body_interface);
@@ -207,7 +208,15 @@ float physicsAccumulator = 0.0f;
         // JPH::RVec3(53.0f, 50.0f, 10.0f),
         JPH::EActivation::Activate
     );
-/////// PLAYER INIT ///////
+    /////// NPC INIT
+    glm::vec3 racoonSpawn = glm::vec3(scene.sceneSize().x / 2 + 2.0f, scene.sceneSize().y / 2, 0.0f);
+    NPC raccoonNPC(
+        racoonSpawn,
+        std::size_t(0),
+        ReDox_RACCOON_PATH
+    );
+    scene.initNPCBody(raccoonNPC, physics_system);
+    /////// PLAYER INIT
     glm::vec3 spawnPoint = glm::vec3(scene.sceneSize().x / 2, scene.sceneSize().y / 2, 0.0f);
     Player player(
         spawnPoint, 
@@ -262,8 +271,13 @@ float physicsAccumulator = 0.0f;
                 scene.playerCharacterUpdate(
                     player, physicsStep, physics_system, temp_allocator
                 );
+                for (auto& npcPhysics : scene.getNPCs()) {
+                    scene.npcCharacterUpdate(
+                        npcPhysics, physicsStep, physics_system, temp_allocator
+                    );
+                }
             }
-            //Menu Bar
+            ///////// Menu Bar
             MenuBar menubar;
             ImGui::Text("Hello, world!");
             menubar.menuBar(window);
@@ -346,7 +360,7 @@ float physicsAccumulator = 0.0f;
                 mousePos.x >= 0.0f && mousePos.y >= 0.0f &&
                 mousePos.x < windowWidth && mousePos.y < windowHeight);
             scene.drawHover(renderer);
-// Clicking Effects: Opens chest and Moves Player
+            // Clicking Effects: Opens chest and Moves Player
             if (!io.WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
  
                 // Single Click on Container -> opens window ; movement inclusion later
@@ -366,7 +380,7 @@ float physicsAccumulator = 0.0f;
                 //     }
                 // }
             }
-// Double Clicking Effects: Moves Player
+            // Double Clicking Effects: Moves Player
             if (!io.WantCaptureMouse &&
                 ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
                 std::optional<glm::vec3> hit = terrain.rayHit(rayOrigin, rayDirection);
@@ -385,6 +399,7 @@ float physicsAccumulator = 0.0f;
         glfwSwapBuffers(window);
     }
     player.cleanup();
+    raccoonNPC.cleanup();
     playerWindow.playerWindowCleanup();
     scene.sceneCleanup();
     terrain.cleanup();

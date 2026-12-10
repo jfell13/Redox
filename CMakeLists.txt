@@ -72,6 +72,7 @@ add_library(rendering STATIC
 )
 add_library(gameplay STATIC
     src/Gameplay/Controls.cpp
+    src/Gameplay/NonPlayerEntities.cpp
     src/Gameplay/Objects.cpp
     src/Gameplay/Player.cpp
     src/Gameplay/Scene.cpp

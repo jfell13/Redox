@@ -146,7 +146,14 @@ void Scene::draw(Renderer& renderer, const Player& player) {
             particleColor
         );
     }
-
+    for (const auto& npc_physics : npcCharacters_) {
+        NPC& npc = *npc_physics.npc;
+        renderer.drawModel(
+            npc.model(), 
+            npc.modelTransform(), 
+            particleColor
+        );
+    }
     renderer.drawModel(
         player.model(), 
         player.modelTransform(), 
@@ -349,6 +356,78 @@ void Scene::initFloorBody(JPH::BodyInterface& bodies) {
     );
 }
 
+void Scene::initNPCBody(
+            NPC& npc, 
+            PhysicsSystem& physics_system
+) {
+    constexpr float radius = 0.3f;
+    constexpr float cylinderHalfHeight = 0.2f;
+    const glm::vec3& feet = npc.position();
+
+    JPH::CharacterVirtualSettings settings;
+    settings.mShape =
+        new JPH::CapsuleShape(cylinderHalfHeight, radius);
+    settings.mUp = JPH::Vec3::sAxisZ();
+
+    JPH::Ref<JPH::CharacterVirtual> character = 
+        new JPH::CharacterVirtual(
+            &settings,
+            JPH::RVec3(
+                feet.x, 
+                feet.y,
+                feet.z + cylinderHalfHeight + radius
+            ),
+            JPH::Quat::sRotation(
+                JPH::Vec3::sAxisX(), glm::radians(90.0f)
+            ),
+            &physics_system
+        );
+
+    npcCharacters_.push_back({&npc, character});
+}
+
+void Scene::npcCharacterUpdate(
+    NPCPhysics& npc_physics, float deltaTime, 
+    JPH::PhysicsSystem& physics_system, JPH::TempAllocator& temp_allocator
+) {
+    NPC& npc = *npc_physics.npc;
+    JPH::CharacterVirtual* character = npc_physics.character;
+    const glm::vec3& requested = npc.velocity();
+    float verticalSpeed = character->GetLinearVelocity().GetZ();
+    character->UpdateGroundVelocity();
+
+    const float groundVerticalSpeed =
+        character->GetGroundVelocity().GetZ();
+    
+    if (character->GetGroundState() == GroundState::OnGround &&
+        verticalSpeed <= groundVerticalSpeed) {
+        verticalSpeed = groundVerticalSpeed;
+    }
+
+    JPH::Vec3 velocity(requested.x, requested.y, verticalSpeed);
+    velocity += physics_system.GetGravity() * deltaTime;
+    character->SetLinearVelocity(velocity);
+    character->Update(
+        deltaTime, 
+        physics_system.GetGravity(),
+        physics_system.GetDefaultBroadPhaseLayerFilter(Layers::MOVING), 
+        physics_system.GetDefaultLayerFilter(Layers::MOVING), 
+        {},
+        {},
+        temp_allocator
+    );
+    const JPH::RVec3 position = character->GetPosition();
+    constexpr float radius = 0.3f;
+    constexpr float cylinderHalfHeight = 0.2f;
+    npc.setPosition(
+        glm::vec3(
+            static_cast<float>(position.GetX()),
+            static_cast<float>(position.GetY()),
+            static_cast<float>(position.GetZ()) - (cylinderHalfHeight + radius)
+        )
+    );
+}
+
 void Scene::initPlayerBody(Player& player, PhysicsSystem& physics_system) {
     constexpr float radius = 0.3f;
     constexpr float cylinderHalfHeight = 0.6f;
@@ -425,6 +504,7 @@ void Scene::cleanupPhysics(JPH::BodyInterface& bodies) {
         bodies.DestroyBody(id);
     }
     containerBodies_.clear();
+    npcCharacters_.clear();
     if (!floorBodyID_.IsInvalid()) {
         bodies.RemoveBody(floorBodyID_);
         bodies.DestroyBody(floorBodyID_);
