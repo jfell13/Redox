@@ -240,7 +240,7 @@ float physicsAccumulator = 0.0f;
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame(); 
-        //Main Menu 
+        ///////// Main Menu 
         if (gameState == States::MAINMENU) {
             mainmenu.draw();
             if (mainmenu.gameStart()) {
@@ -248,7 +248,7 @@ float physicsAccumulator = 0.0f;
             }
             gameQuit = mainmenu.returnQuit();
         }
-        // Game Loop
+        ////////// Game Loop
         else if (gameState == States::GAME) {
             constexpr float physicsStep = 1.0f / 60.0f;
             physicsAccumulator += deltaTime;
@@ -266,9 +266,8 @@ float physicsAccumulator = 0.0f;
             ImGui::Text("Hello, world!");
             menubar.menuBar(window);
             if (ImGui::BeginViewportSideBar("StatusBar", nullptr, ImGuiDir_Down, 60.0f, ImGuiWindowFlags_NoDecoration)) {
-                ImGui::Text("Application Status: Ready");
-                ImGui::Text("Keyboard captured: %s",
-                    io.WantCaptureKeyboard ? "yes" : "no");
+                // ImGui::Text("Application Status: Ready");
+                ImGui::Text("Application Status: Game On!");
                 ImGui::End();
             }
             if (ImGui::BeginViewportSideBar("Controls", nullptr, ImGuiDir_Up, 40.0f, ImGuiWindowFlags_NoDecoration)) {
@@ -300,12 +299,11 @@ float physicsAccumulator = 0.0f;
             }
             if (player.invOpen) {
                 // playerWindow.playerWindow(player);
-                std::optional<std::size_t>  clickedSlot = playerWindow.playerWindow(player);
-                if (clickedSlot) {
-                    const std::string message =
-                        "Clicked slot: " + std::to_string(*clickedSlot);
-                    loggerWindow.addMessage(message);                    
-                    scene.playerItemTransfer(player, clickedSlot);
+                const auto moveRequest = playerWindow.playerWindow(player);
+                if (moveRequest) {
+                    const bool moved = scene.processInventoryMove(player, *moveRequest);
+                    loggerWindow.addMessage(moved ? "Inventory transfer complete"
+                                                  : "Inventory transfer rejected");
                 }
             }
             const glm::mat4 view = player.viewMatrix();

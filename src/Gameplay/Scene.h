@@ -31,7 +31,11 @@ class Scene {
         bool objectHit(glm::vec3 rayOrigin, glm::vec3 rayDirection);
         
         void containerWindow(Player& player);
-        void playerItemTransfer(Player& player, std::optional<std::size_t> clickedSlot);
+        bool processInventoryMove(
+            Player& player,
+            const InventoryMoveRequest& request
+        );
+
         bool collisionDetection(Player& player);
         void resolveCollision(Player& player, glm::vec3 previousPosition);
         void initContainerBodies(JPH::BodyInterface& bodies);

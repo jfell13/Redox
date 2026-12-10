@@ -8,7 +8,7 @@
 
 class PlayerWindow{
     public:
-        std::optional<std::size_t> playerWindow(Player& player);
+        std::optional<InventoryMoveRequest> playerWindow(Player& player);
         void playerWindowCleanup(); 
     private:
         InventoryWindow inventoryWindow_;

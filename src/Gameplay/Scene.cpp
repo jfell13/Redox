@@ -179,41 +179,53 @@ void Scene::containerWindow(Player& player) {
     for (std::size_t index = 0; index < containers_.size(); ++index) {
         Container& chest = *containers_[index];
 
-        const auto clickedSlot = chest.showInventory(
+        const auto moveRequest = chest.showInventory(
             "Chest #" + std::to_string(index) + " Inventory"
         );
 
-        if (clickedSlot) {
-            const Item* item = chest.itemAt(*clickedSlot);
-
-            if (item) {
-                Item transferredItem = *item;
-                transferredItem.stackSize = 1;
-
-                if (player.addItem(transferredItem)) {
-                    chest.removeItem(*clickedSlot);
-                }
-            }
+        if (moveRequest) {
+            processInventoryMove(player, *moveRequest);
         }
     }
 }
 
-void Scene::playerItemTransfer(Player& player, std::optional<std::size_t> clickedSlot) {
-    if (!clickedSlot) { return; }
-    for (std::size_t index = 0; index < containers_.size(); ++index) { 
-        Container& chest = *containers_[index];
-        if (chest.invOpen) {
-            const Item* item = player.itemAt(*clickedSlot);
-            if (item) {
-                Item transferredItem = *item;
-                transferredItem.stackSize = 1;
-                if (chest.addItem(transferredItem)) {
-                    player.removeItem(*clickedSlot);
-                    return;
-                }
-            }
+bool Scene::processInventoryMove(
+    Player& player,
+    const InventoryMoveRequest& request
+) {
+    // Resolve identities through live owners before dereferencing request pointers.
+    const auto resolveInventory = [&](const Inventory* identity) -> Inventory* {
+        if (!identity) return nullptr;
+        if (identity == &player.currentInventory())
+            return &player.currentInventory();
+        for (const auto& chest : containers_) {
+            if (identity == &chest->currentInventory())
+                return &chest->currentInventory();
         }
+        return nullptr;
+    };
+
+    Inventory* source = resolveInventory(request.sourceInventory);
+    Inventory* destination = resolveInventory(request.destinationInventory);
+    if (!source || !destination ||
+        request.sourceSlot >= source->slotCount() ||
+        request.destinationSlot >= destination->slotCount()) {
+        return false;
     }
+
+    if (source == destination) {
+        return source->moveItem(request.sourceSlot, request.destinationSlot);
+    }
+
+    const Item* item = source->itemAt(request.sourceSlot);
+    if (!item) return false;
+
+    // Transfer the whole stack; a rejected insertion leaves the source intact.
+    const Item transferredItem = *item;
+    if (!destination->addItem(transferredItem, request.destinationSlot))
+        return false;
+
+    return source->removeItem(request.sourceSlot);
 }
 
 bool Scene::collisionDetection(Player& player) {

@@ -15,8 +15,9 @@ class Inventory {
 public:
     // Inventory() : 
     explicit Inventory(std::size_t initialCapacity);
-    bool addItem(const Item& item);
+    bool addItem(const Item& item, std::optional<std::size_t> destinationSlot = std::nullopt);
     bool removeItem(std::size_t index);
+    bool moveItem(std::size_t fromIndex, std::size_t toIndex);
     std::size_t slotCount() const;
     const Item* itemAt(std::size_t index) const;
     const std::vector<std::optional<Item>>& currentInventory() const {return slots_; }
@@ -24,5 +25,18 @@ public:
 private:
     std::vector<std::optional<Item>> slots_{};
 };
+
+struct InventoryDragPayload {
+    const Inventory* sourceInventory;
+    std::size_t sourceSlot;
+};
+
+struct InventoryMoveRequest {
+    const Inventory* sourceInventory;
+    std::size_t sourceSlot;
+    Inventory* destinationInventory;
+    std::size_t destinationSlot;
+};
+
 
 #endif

@@ -30,7 +30,7 @@ Container::Container(
     inventory_(initialCapacity),
     model_() {
     for (const Item& item : startingItems) {
-        if (!inventory_.addItem(item)) {
+        if (!inventory_.addItem(item, std::nullopt)) {
             throw std::runtime_error(
                 "Could not add starting item: " + item.name
             );

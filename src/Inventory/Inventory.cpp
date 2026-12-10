@@ -9,10 +9,30 @@
 Inventory::Inventory(std::size_t initialCapacity)
     : slots_(initialCapacity) {}
 
-bool Inventory::addItem(const Item& item) {
+bool Inventory::addItem(const Item& item, std::optional<std::size_t> destinationSlot) {
     if (item.stackSize <= 0 ||
         (item.isStackable() && item.stackSize > item.maxStackSize) ||
         (!item.isStackable() && item.stackSize != 1)) {
+        return false;
+    }
+
+    if (destinationSlot) {
+        const std::size_t index = *destinationSlot;
+
+        if (index >= slots_.size()) {
+            return false;
+        }
+        auto& slot = slots_[index];
+        if (!slot) {
+            slot = item;
+            return true;
+        }
+        if (slot->itemID == item.itemID && 
+            slot->isStackable() &&
+            item.stackSize <= slot->maxStackSize - slot->stackSize) {
+            slot->stackSize += item.stackSize;
+            return true;
+        }
         return false;
     }
 
@@ -81,4 +101,26 @@ const Item* Inventory::itemLookup(std::string_view name) const {
             }
         }
         return nullptr;
+}
+
+bool Inventory::moveItem(std::size_t fromIndex, std::size_t toIndex) {
+    if (fromIndex >= slots_.size() || toIndex >= slots_.size()) {
+        return false;
     }
+
+    auto& fromSlot = slots_[fromIndex];
+    auto& toSlot = slots_[toIndex];
+
+    if (!fromSlot.has_value()) {
+        return false;
+    }
+
+    if (toSlot.has_value()) {
+        // If the target slot is not empty, we can't move the item there
+        return false;
+    }
+
+    toSlot = fromSlot.value();
+    fromSlot.reset();
+    return true;
+}

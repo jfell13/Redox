@@ -1,6 +1,6 @@
 #ifndef INVENTORYWINDOW_H
 #define INVENTORYWINDOW_H
-
+#include <Inventory.h>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -10,10 +10,12 @@
 class Inventory;
 
 struct InventoryWindow {
-    std::optional<std::size_t> window(
-        const Inventory& inventory, const std::string& inventoryName,
-        bool* open = nullptr);
-    std::optional<std::size_t> drawContents(const Inventory& inventory);
+std::optional<InventoryMoveRequest> window(
+        Inventory& inventory, 
+        const std::string& inventoryName,
+        bool* open = nullptr
+);
+    std::optional<InventoryMoveRequest> drawContents(Inventory& inventory);
     void cleanup();
 
 private:

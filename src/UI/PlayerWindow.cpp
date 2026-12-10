@@ -15,8 +15,8 @@
 #include <PlayerWindow.h>
 #include <UIElements.h>
 
-std::optional<std::size_t> PlayerWindow::playerWindow(Player& player) {
-    std::optional<std::size_t> clickedSlot;
+std::optional<InventoryMoveRequest> PlayerWindow::playerWindow(Player& player) {
+    std::optional<InventoryMoveRequest> moveRequest;
     ImGui::SetNextWindowSize(ImVec2(500, 1200), ImGuiCond_FirstUseEver);
     const std::filesystem::path iconPath =
                             std::filesystem::path(ReDox_ICONS_PATH);
@@ -79,13 +79,13 @@ std::optional<std::size_t> PlayerWindow::playerWindow(Player& player) {
         if (ImGui::BeginChild("PlayerInventory", ImVec2(0.0f, 0.0f))) {
             ImGui::TextUnformatted("Inventory");
             // inventoryWindow_.drawContents(player.currentInventory());
-            clickedSlot =
+            moveRequest =
                 inventoryWindow_.drawContents(player.currentInventory());
         }
         ImGui::EndChild();
     }
     ImGui::End();
-    return clickedSlot;
+    return moveRequest;
 }
 
 void PlayerWindow::playerWindowCleanup() {

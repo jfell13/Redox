@@ -47,7 +47,8 @@ class Player {
         // Inventory Methods
         std::size_t slotCount() const { return inventory_.slotCount(); }
         const Inventory& currentInventory() const {return inventory_; }
-        bool addItem(const Item& item) { return inventory_.addItem(item); }
+        Inventory& currentInventory() { return inventory_; }
+        bool addItem(const Item& item, std::optional<std::size_t> destinationSlot = std::nullopt) { return inventory_.addItem(item, destinationSlot); }
         bool removeItem(std::size_t index) { return inventory_.removeItem(index); }
         const Item* itemAt(std::size_t index) const { return inventory_.itemAt(index); }
         bool invOpen = false;
