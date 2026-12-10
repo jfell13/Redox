@@ -65,7 +65,7 @@ class Player {
         PlayerControls controls_;
         Inventory inventory_;
         Model model_;
-
+        [[maybe_unused]] Equipment equipment_; // Reserved for equipment integration.
         const float modelScale = 1.0f;
         // std::unordered_map<std::string, int> attributes_;
         // std::unordered_map<std::string, int> skills_;

@@ -154,6 +154,17 @@ bool Renderer::initialize(
         return false;
     }
 
+    // Keep a complete texture bound even during solid-color draws. Some macOS
+    // drivers validate the sampler regardless of the shader's texture branch.
+    glActiveTexture(GL_TEXTURE0);
+    glGenTextures(1, &whiteTexture);
+    glBindTexture(GL_TEXTURE_2D, whiteTexture);
+    const unsigned char white[] = {255, 255, 255, 255};
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, white);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
     // Retrieve uniform locations
     colorLoc = glGetUniformLocation(shaderProgram, "objectColor");
     textureLoc = glGetUniformLocation(shaderProgram, "baseColorTexture");
@@ -299,6 +310,8 @@ bool Renderer::initialize(
 }
 
 void Renderer::cleanup() {
+    glDeleteTextures(1, &whiteTexture);
+    whiteTexture = 0;
     glDeleteVertexArrays(1, &terrainVAO);
     glDeleteBuffers(1, &terrainVBO);
     glDeleteBuffers(1, &terrainUVBO);
@@ -418,6 +431,9 @@ void Renderer::beginFrame(
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     glUseProgram(shaderProgram);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, whiteTexture);
+    glUniform1i(textureLoc, 0);
     glUniform1i(hasTextureLoc, GL_FALSE);
 
     glUniformMatrix4fv(
@@ -523,13 +539,13 @@ void Renderer::drawModel(const Model& model, const glm::mat4& transform,
         const glm::vec3& diffuse = range.hasDiffuse ? range.diffuse : color;
         glUniform3fv(colorLoc, 1, glm::value_ptr(diffuse));
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, range.baseColorTexture);
+        glBindTexture(GL_TEXTURE_2D, range.baseColorTexture ? range.baseColorTexture : whiteTexture);
         glUniform1i(textureLoc, 0);
         glUniform1i(hasTextureLoc, range.baseColorTexture != 0);
         glDrawArrays(GL_TRIANGLES, range.first, range.count);
     }
     glUniform1i(hasTextureLoc, GL_FALSE);
-    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindTexture(GL_TEXTURE_2D, whiteTexture);
 }
 
 void Renderer::uploadTerrain(
@@ -600,12 +616,12 @@ void Renderer::drawTerrain(
             range.hasDiffuse ? range.diffuse : color;
         glUniform3fv(colorLoc, 1, glm::value_ptr(diffuse));
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, range.baseColorTexture);
+        glBindTexture(GL_TEXTURE_2D, range.baseColorTexture ? range.baseColorTexture : whiteTexture);
         glUniform1i(textureLoc, 0);
         glUniform1i(hasTextureLoc, range.baseColorTexture != 0);
         glDrawArrays(GL_TRIANGLES, range.first, range.count);
     }
     glUniform1i(hasTextureLoc, GL_FALSE);
-    glBindTexture(GL_TEXTURE_2D, 0);
+    glBindTexture(GL_TEXTURE_2D, whiteTexture);
    glBindVertexArray(0);
 }

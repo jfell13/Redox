@@ -57,13 +57,34 @@ std::optional<InventoryMoveRequest> PlayerWindow::playerWindow(Player& player) {
                     imageOrigin.y + imageSize.y * torsoAnchor.y - slotSize.y * 0.5f
                 ));  
                 ImGui::Button("##TorsoSlot",slotSize);
-                // Draw weapon slot here.
-                const ImVec2 weaponAnchor(0.75f, 0.75f);
+                // Draw Left-hand slot here.
+                const ImVec2 leftAnchor(0.75f, 0.75f);
                 ImGui::SetCursorPos(ImVec2(
-                    imageOrigin.x + imageSize.x * weaponAnchor.x - slotSize.x * 0.5f,
-                    imageOrigin.y + imageSize.y * weaponAnchor.y - slotSize.y * 0.5f
+                    imageOrigin.x + imageSize.x * leftAnchor.x - slotSize.x * 0.5f,
+                    imageOrigin.y + imageSize.y * leftAnchor.y - slotSize.y * 0.5f
                 ));  
-                ImGui::Button("##WeaponSlot",slotSize);
+                ImGui::Button("##LeftHandSlot",slotSize);
+                // Draw Right-hand slot here.
+                const ImVec2 rightAnchor(0.25f, 0.75f);
+                ImGui::SetCursorPos(ImVec2(
+                    imageOrigin.x + imageSize.x * rightAnchor.x - slotSize.x * 0.5f,
+                    imageOrigin.y + imageSize.y * rightAnchor.y - slotSize.y * 0.5f
+                ));  
+                ImGui::Button("##RightHandSlot",slotSize);
+                // Draw Legs slot here.
+                const ImVec2 legsAnchor(0.5f, 0.6f);
+                ImGui::SetCursorPos(ImVec2(
+                    imageOrigin.x + imageSize.x * legsAnchor.x - slotSize.x * 0.5f,
+                    imageOrigin.y + imageSize.y * legsAnchor.y - slotSize.y * 0.5f
+                ));  
+                ImGui::Button("##LegsSlot",slotSize);
+                // Draw feet slot here.
+                const ImVec2 feetAnchor(0.5f, 0.9f);
+                ImGui::SetCursorPos(ImVec2(
+                    imageOrigin.x + imageSize.x * feetAnchor.x - slotSize.x * 0.5f,
+                    imageOrigin.y + imageSize.y * feetAnchor.y - slotSize.y * 0.5f
+                ));  
+                ImGui::Button("##FeetSlot",slotSize);
             }
             ImGui::EndChild(); // Ending Equipment
             ImGui::SameLine();

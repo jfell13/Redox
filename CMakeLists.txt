@@ -16,6 +16,10 @@ find_package(Boost CONFIG REQUIRED COMPONENTS json)
 # Jolt Physics Engine integration
 set(OVERRIDE_CXX_FLAGS OFF CACHE BOOL "" FORCE)
 set(INTERPROCEDURAL_OPTIMIZATION OFF CACHE BOOL "" FORCE)
+# ReDox uses CPU rigid-body physics, without Jolt's optional GPU backends.
+set(JPH_USE_DX12 OFF CACHE BOOL "" FORCE)
+set(JPH_USE_VK OFF CACHE BOOL "" FORCE)
+set(JPH_USE_MTL OFF CACHE BOOL "" FORCE)
 add_subdirectory(
     external/JoltPhysics/Build
     "${CMAKE_CURRENT_BINARY_DIR}/JoltPhysics"
@@ -127,7 +131,7 @@ set_target_properties(ReDox PROPERTIES
 )
 
 target_link_libraries(ReDox PRIVATE
-    physics rendering gameplay inventory ui imgui Boost::json
+    ui
 )
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(ReDox PRIVATE -Wall -Wextra)

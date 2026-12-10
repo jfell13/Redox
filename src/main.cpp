@@ -85,9 +85,7 @@ int main() {
     body_interface.SetLinearVelocity(
         sphere_id, JPH::Vec3::sZero()
     );
-    const float cDeltaTime = 1.0f / 60.0f;
     physics_system.OptimizeBroadPhase();
-    uint step = 0;
 	// while (body_interface.IsActive(sphere_id))
 	// {
 	// 	// Next step

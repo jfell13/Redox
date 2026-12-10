@@ -69,11 +69,11 @@ glm::mat4 Player::modelTransform() const {
         return modelTransform = glm::translate(modelTransform, -modelOrigin());
 }
 
-void Player::cursorPositionCallback(GLFWwindow* window, double xpos, double ypos) {
+void Player::cursorPositionCallback(GLFWwindow* /* window */, double xpos, double ypos) {
         std::cout << "Mouse Position: (" << xpos << ", " << ypos << ")\n";
 }
 
-void Player::mouseButtonCallback(GLFWwindow* window, int button, int action, int mods) {
+void Player::mouseButtonCallback(GLFWwindow* window, int button, int action, int /* mods */) {
     if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS) {
         double xpos, ypos;
         glfwGetCursorPos(window, &xpos, &ypos); // Get position at the moment of click

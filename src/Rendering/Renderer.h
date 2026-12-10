@@ -58,6 +58,7 @@ public:
     void cleanup();
 private:
     GLuint shaderProgram = 0;
+    GLuint whiteTexture = 0;
     GLuint boxVAO = 0;
     GLuint boxVBO = 0;
     GLuint boxEBO = 0;

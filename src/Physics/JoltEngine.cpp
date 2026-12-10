@@ -17,7 +17,7 @@
 
 using namespace JPH;
 
-static void TraceImpl(const char *inFMT, ...)
+[[maybe_unused]] static void TraceImpl(const char *inFMT, ...)
 {
 	// Format the message
 	va_list list;
@@ -31,7 +31,7 @@ static void TraceImpl(const char *inFMT, ...)
 
 #ifdef JPH_ENABLE_ASSERTS
 
-static bool AssertFailedImpl(const char *inExpression, const char *inMessage, const char *inFile, uint inLine)
+[[maybe_unused]] static bool AssertFailedImpl(const char *inExpression, const char *inMessage, const char *inFile, uint inLine)
 {
 	// Print to the TTY
 	std::cout << inFile << ":" << inLine << ": (" << inExpression << ") " << (inMessage != nullptr? inMessage : "") << std::endl;

@@ -73,7 +73,7 @@ class Wall {
         const glm::vec3& position() const { return position_; }
         JPH::BodyCreationSettings setWallSettings();
     private:
-        glm::vec3 dimensions_;
+        [[maybe_unused]] glm::vec3 dimensions_; // Reserved for wall dimensions.
         glm::vec3 position_;
         Model model_;
         const float modelScale = 1.0f;
