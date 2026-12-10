@@ -10,12 +10,17 @@
 class Inventory;
 
 struct InventoryWindow {
-std::optional<InventoryMoveRequest> window(
-        Inventory& inventory, 
-        const std::string& inventoryName,
-        bool* open = nullptr
-);
+    std::optional<InventoryMoveRequest> window(
+            Inventory& inventory, 
+            const std::string& inventoryName,
+            bool* open = nullptr
+    );
     std::optional<InventoryMoveRequest> drawContents(Inventory& inventory);
+    std::optional<InventoryMoveRequest> drawSlot(
+            Inventory& inventory,
+            std::size_t slotIndex,
+            const char* id
+    );
     void cleanup();
 
 private:

@@ -198,6 +198,23 @@ bool Scene::processInventoryMove(
         if (!identity) return nullptr;
         if (identity == &player.currentInventory())
             return &player.currentInventory();
+
+        Equipment& equipment = player.equipment();
+
+        Inventory* equipmentInventories[] = {
+            &equipment.Head,
+            &equipment.Torso,
+            &equipment.LeftHand,
+            &equipment.RightHand,
+            &equipment.Legs,
+            &equipment.Feet
+        };
+
+        for (Inventory* inventory : equipmentInventories) {
+            if (identity == inventory) {
+                return inventory;
+            }
+        }
         for (const auto& chest : containers_) {
             if (identity == &chest->currentInventory())
                 return &chest->currentInventory();

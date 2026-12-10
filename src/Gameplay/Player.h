@@ -52,6 +52,9 @@ class Player {
         bool removeItem(std::size_t index) { return inventory_.removeItem(index); }
         const Item* itemAt(std::size_t index) const { return inventory_.itemAt(index); }
         bool invOpen = false;
+        // Equipment Methods
+        Equipment& equipment() { return equipment_; }
+        const Equipment& equipment() const { return equipment_; }
         // bool leftClick(GLFWwindow* window) {
         //     return controls_.leftClick(window);
         // }
@@ -65,7 +68,7 @@ class Player {
         PlayerControls controls_;
         Inventory inventory_;
         Model model_;
-        [[maybe_unused]] Equipment equipment_; // Reserved for equipment integration.
+        Equipment equipment_;
         const float modelScale = 1.0f;
         // std::unordered_map<std::string, int> attributes_;
         // std::unordered_map<std::string, int> skills_;

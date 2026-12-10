@@ -49,7 +49,8 @@ std::optional<InventoryMoveRequest> PlayerWindow::playerWindow(Player& player) {
                     imageOrigin.x + imageSize.x * helmetAnchor.x - slotSize.x * 0.5f,
                     imageOrigin.y + imageSize.y * helmetAnchor.y - slotSize.y * 0.5f
                 ));  
-                ImGui::Button("##HeadSlot",slotSize);
+                const auto request =inventoryWindow_.drawSlot(player.equipment().Head, 0, "HeadSlot");
+                // ImGui::Button("##HeadSlot",slotSize);
                 // Draw body slot here.
                 const ImVec2 torsoAnchor(0.5f, 0.4f);
                 ImGui::SetCursorPos(ImVec2(
@@ -85,8 +86,13 @@ std::optional<InventoryMoveRequest> PlayerWindow::playerWindow(Player& player) {
                     imageOrigin.y + imageSize.y * feetAnchor.y - slotSize.y * 0.5f
                 ));  
                 ImGui::Button("##FeetSlot",slotSize);
+
+                if (request) {
+                    moveRequest = request;
+                }
             }
-            ImGui::EndChild(); // Ending Equipment
+            // Ending Equipment
+            ImGui::EndChild(); 
             ImGui::SameLine();
             // Player Stats : TOP RIGHT
             if (ImGui::BeginChild("Stats", ImVec2(0.0f, 0.0f))) {
@@ -100,8 +106,12 @@ std::optional<InventoryMoveRequest> PlayerWindow::playerWindow(Player& player) {
         if (ImGui::BeginChild("PlayerInventory", ImVec2(0.0f, 0.0f))) {
             ImGui::TextUnformatted("Inventory");
             // inventoryWindow_.drawContents(player.currentInventory());
-            moveRequest =
-                inventoryWindow_.drawContents(player.currentInventory());
+            // moveRequest =
+            //     inventoryWindow_.drawContents(player.currentInventory());
+            if (const auto request =
+                    inventoryWindow_.drawContents(player.currentInventory())) {
+                moveRequest = request;
+            }
         }
         ImGui::EndChild();
     }

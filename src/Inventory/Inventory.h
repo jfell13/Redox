@@ -39,12 +39,12 @@ struct InventoryMoveRequest {
 };
 
 struct Equipment {
-    Inventory Head(std::size_t initialCapacity = 1);
-    Inventory Torso(std::size_t initialCapacity = 1);
-    Inventory LeftHand(std::size_t initialCapacity = 1);
-    Inventory RightHand(std::size_t initialCapacity = 1);
-    Inventory Legs(std::size_t initialCapacity = 1);
-    Inventory Feet(std::size_t initialCapacity = 1);
+    Inventory Head{1};
+    Inventory Torso{1};
+    Inventory LeftHand{1};
+    Inventory RightHand{1};
+    Inventory Legs{1};
+    Inventory Feet{1};
 };
 
 #endif
