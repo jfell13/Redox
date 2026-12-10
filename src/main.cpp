@@ -115,6 +115,7 @@ float physicsAccumulator = 0.0f;
 #ifdef __APPLE__
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
 #endif
+    glfwWindowHint(GLFW_STENCIL_BITS, 8);
     glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
     GLFWwindow* window = glfwCreateWindow(800, 600, "MyGame", nullptr, nullptr);
     if (!window) {
@@ -337,6 +338,11 @@ float physicsAccumulator = 0.0f;
                 mousePos.x, mousePos.y, windowWidth, 
                 windowHeight, view, projection
             );
+            scene.updateHover(rayOrigin, rayDirection, terrain,
+                !io.WantCaptureMouse && ImGui::IsMousePosValid() &&
+                mousePos.x >= 0.0f && mousePos.y >= 0.0f &&
+                mousePos.x < windowWidth && mousePos.y < windowHeight);
+            scene.drawHover(renderer);
 // Clicking Effects: Opens chest and Moves Player
             if (!io.WantCaptureMouse && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
  

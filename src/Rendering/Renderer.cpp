@@ -57,11 +57,12 @@ bool Renderer::initialize(
     uniform vec3 objectColor;
     uniform sampler2D baseColorTexture;
     uniform bool hasBaseColorTexture;
+    uniform float opacity;
     void main() {
         vec4 baseColor = vec4(objectColor, 1.0);
         if (hasBaseColorTexture)
             baseColor *= texture(baseColorTexture, textureUV);
-        FragColor = baseColor;
+        FragColor = vec4(baseColor.rgb, baseColor.a * opacity);
     }
     )";
     // Compile vertex shader
@@ -167,6 +168,7 @@ bool Renderer::initialize(
 
     // Retrieve uniform locations
     colorLoc = glGetUniformLocation(shaderProgram, "objectColor");
+    opacityLoc = glGetUniformLocation(shaderProgram, "opacity");
     textureLoc = glGetUniformLocation(shaderProgram, "baseColorTexture");
     hasTextureLoc = glGetUniformLocation(shaderProgram, "hasBaseColorTexture");
     modelLoc = glGetUniformLocation(shaderProgram, "model");
@@ -428,9 +430,12 @@ void Renderer::beginFrame(
         1.0f
     );
 
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glStencilMask(0xFF);
+    glClearStencil(0);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
     glUseProgram(shaderProgram);
+    glUniform1f(opacityLoc, 1.0f);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, whiteTexture);
     glUniform1i(textureLoc, 0);
@@ -624,4 +629,70 @@ void Renderer::drawTerrain(
     glUniform1i(hasTextureLoc, GL_FALSE);
     glBindTexture(GL_TEXTURE_2D, whiteTexture);
    glBindVertexArray(0);
+}
+
+// Layered inverted hull: stencil protects the model's visible interior, while
+// expanded back faces create a soft halo without an additional framebuffer.
+void Renderer::drawHoverGlow(const Model& model, const glm::mat4& transform) {
+    if (!model.vao || model.vertexCount == 0) return;
+
+    glUseProgram(shaderProgram);
+    glBindVertexArray(model.vao);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, whiteTexture);
+    glUniform1i(textureLoc, 0);
+    glUniform1i(hasTextureLoc, GL_FALSE);
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL);
+    glDepthMask(GL_FALSE);
+
+    // Mark only visible pixels of the unexpanded model against the completed
+    // scene depth buffer. No color or depth changes during this pass.
+    glEnable(GL_STENCIL_TEST);
+    glStencilMask(0xFF);
+    glStencilFunc(GL_ALWAYS, 1, 0xFF);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+    glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+    glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(transform));
+    glDrawArrays(GL_TRIANGLES, 0, model.vertexCount);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+
+    glStencilMask(0x00);
+    glStencilFunc(GL_NOTEQUAL, 1, 0xFF);
+    glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+    glEnable(GL_BLEND);
+    glBlendEquation(GL_FUNC_ADD);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_FRONT);
+
+    const glm::vec3 center = (model.minimum() + model.maximum()) * 0.5f;
+    const glm::vec3 size = model.maximum() - model.minimum();
+    const float largest = std::max({size.x, size.y, size.z, 0.001f});
+    constexpr int layers = 10;
+    for (int layer = layers; layer >= 1; --layer) {
+        const float fraction = static_cast<float>(layer) / layers;
+        const float expansion = largest * (0.006f + 0.045f * fraction);
+        const glm::vec3 scale = glm::vec3(1.0f) + glm::vec3(expansion) /
+            glm::max(size, glm::vec3(largest * 0.1f));
+        const glm::mat4 shell = transform *
+            glm::translate(glm::mat4(1.0f), center) *
+            glm::scale(glm::mat4(1.0f), scale) *
+            glm::translate(glm::mat4(1.0f), -center);
+        glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(shell));
+        glUniform3f(colorLoc, 1.0f, 0.68f, 0.12f);
+        glUniform1f(opacityLoc, layer == 1 ? 0.85f : 0.07f);
+        glDrawArrays(GL_TRIANGLES, 0, model.vertexCount);
+    }
+
+    // Restore the renderer's normal opaque pass state before UI rendering.
+    glUniform1f(opacityLoc, 1.0f);
+    glDisable(GL_BLEND);
+    glCullFace(GL_BACK);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_STENCIL_TEST);
+    glStencilMask(0xFF);
+    glDepthFunc(GL_LESS);
+    glDepthMask(GL_TRUE);
+    glBindVertexArray(0);
 }

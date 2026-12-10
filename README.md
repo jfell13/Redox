@@ -12,6 +12,7 @@ The current CMake version is **0.1.0** with the prerelease label **alpha**. The 
 - Jolt `CharacterVirtual` player movement, gravity, grounded jumping, and static container collisions.
 - Keyboard movement, orbit camera controls, and terrain double-click movement with model-facing updates.
 - Ray-based container selection and inventory windows.
+- Gold hover outlines with a layered glow for containers, suppressed over UI and terrain-obscured targets.
 - JSON item catalog, stack-aware inventories, and icon grids with stack-count overlays.
 - Drag-and-drop whole-stack transfers between recognized inventories and movement into empty slots within one inventory.
 - Equipment inventory storage for head, torso, hands, legs, and feet; the head slot is connected to the equipment UI.

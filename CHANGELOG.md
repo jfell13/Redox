@@ -8,6 +8,8 @@ CMake currently declares version `0.1.0` and prerelease label `alpha`. The propo
 
 ### Added
 
+- Container hover highlighting with a gold stencil outline and layered halo, UI capture checks, and terrain occlusion filtering.
+
 - Static OBJ/GLB model loading with material colors and base-color texture support, including embedded GLB images.
 - Procedural pit terrain and imported terrain collision geometry for Jolt.
 - Terrain anchoring and downward ray sampling for terrain-aware container placement.

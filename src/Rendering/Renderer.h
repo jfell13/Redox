@@ -20,6 +20,7 @@ public:
     void drawXYPlane(const glm::vec2& dimensions);
     void drawModel(const Model& model, const glm::mat4& transform,
                    const glm::vec3& color);
+    void drawHoverGlow(const Model& model, const glm::mat4& transform);
     class BoxDraw{
         public:
             BoxDraw(
@@ -68,6 +69,7 @@ private:
     GLint viewLoc = -1;
     GLint projectionLoc = -1;
     GLint colorLoc = -1;
+    GLint opacityLoc = -1;
     GLint textureLoc = -1;
     GLint hasTextureLoc = -1;
     GLuint planeVAO = 0;

@@ -175,6 +175,34 @@ bool Scene::objectHit(glm::vec3 rayOrigin, glm::vec3 rayDirection) {
     return false;
 }
 
+void Scene::updateHover(const glm::vec3& rayOrigin, const glm::vec3& rayDirection,
+                        const Terrain& terrain, bool enabled) {
+    hoveredContainer_ = nullptr;
+    if (!enabled) return;
+
+    float nearestDistance = std::numeric_limits<float>::max();
+    for (const auto& chest : containers_) {
+        float distance = 0.0f;
+        if (chest->isClicked(rayOrigin, rayDirection, distance) && distance < nearestDistance) {
+            nearestDistance = distance;
+            hoveredContainer_ = chest.get();
+        }
+    }
+    // Match the existing normalized camera ray; terrain can hide a container.
+    // Avoid the terrain's triangle scan altogether when no container was hit.
+    if (hoveredContainer_) {
+        if (const auto hit = terrain.rayHit(rayOrigin, rayDirection)) {
+            if (glm::length(*hit - rayOrigin) + 0.001f < nearestDistance)
+                hoveredContainer_ = nullptr;
+        }
+    }
+}
+
+void Scene::drawHover(Renderer& renderer) const {
+    if (hoveredContainer_)
+        renderer.drawHoverGlow(hoveredContainer_->model(), hoveredContainer_->modelTransform());
+}
+
 void Scene::containerWindow(Player& player) {
     for (std::size_t index = 0; index < containers_.size(); ++index) {
         Container& chest = *containers_[index];
@@ -405,6 +433,7 @@ void Scene::cleanupPhysics(JPH::BodyInterface& bodies) {
 }
 
 void Scene::sceneCleanup() {
+    hoveredContainer_ = nullptr;
     for (auto& chest : containers_) {
         chest->cleanup();
     }

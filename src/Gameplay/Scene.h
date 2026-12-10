@@ -30,6 +30,9 @@ class Scene {
         void draw(Renderer& renderer, const Player& player);
         bool objectHit(glm::vec3 rayOrigin, glm::vec3 rayDirection);
         
+        void updateHover(const glm::vec3& rayOrigin, const glm::vec3& rayDirection,
+                         const Terrain& terrain, bool enabled);
+        void drawHover(Renderer& renderer) const;
         void containerWindow(Player& player);
         bool processInventoryMove(
             Player& player,
@@ -54,6 +57,7 @@ class Scene {
         // );
         void sceneCleanup();
     private:
+        Container* hoveredContainer_ = nullptr; // Non-owning; cleared before cleanup.
         const glm::vec3 sceneSize_ = glm::vec3(100.0f, 100.0f, 50.0f);
         std::vector<Item> startingItems_;
         ItemCatalog catalog_;
