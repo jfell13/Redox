@@ -65,6 +65,7 @@ add_library(physics STATIC
     src/Physics/JoltEngine.cpp
 )
 add_library(rendering STATIC
+    src/Rendering/AnimationAsset.cpp
     src/Rendering/Camera.cpp
     src/Rendering/Model.cpp
     src/Rendering/Renderer.cpp
@@ -90,6 +91,7 @@ target_compile_definitions(inventory_ui PRIVATE
 )
 
 add_library(ui STATIC
+    src/UI/AnimationWindow.cpp
     src/UI/LoggerWindow.cpp
     src/UI/MainMenu.cpp
     src/UI/MenuBar.cpp
@@ -145,9 +147,11 @@ endif()
 
 # Resolve runtime assets independently of the launch working directory.
 target_compile_definitions(ReDox PRIVATE
-    ReDox_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/stylized-character.obj"
+    ReDox_RACCOON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/NPCs/raccoon-base.glb"
+    ReDox_MODEL1_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/CharacterModels/stylized-character.obj"
+    ReDox_MODEL2_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/CharacterModels/forest-bandit.glb"
     ReDox_ITEMS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/data/items.json"
-    ReDox_CRATE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/Crate.glb"
+    ReDox_CRATE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/EnvironmentContainers/Crate.glb"
     ReDox_FARM_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/gigantic-tundra-terrain.glb"
     ReDox_ICONS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/icons"
 )

@@ -16,6 +16,7 @@ The current CMake version is **0.1.0** with the prerelease label **alpha**. The 
 - JSON item catalog, stack-aware inventories, and icon grids with stack-count overlays.
 - Drag-and-drop whole-stack transfers between recognized inventories and movement into empty slots within one inventory.
 - Equipment inventory storage for head, torso, hands, legs, and feet; the head slot is connected to the equipment UI.
+- CPU animation clip/keyframe import and an F3 timeline inspector (mesh animation is not connected yet).
 
 ## Build and run
 
@@ -75,9 +76,20 @@ CMake generates `build/compile_commands.json`; regenerate it by configuring CMak
 | Left-click a container | Open its inventory |
 | Double left-click terrain | Set a movement destination |
 | Drag an inventory item | Move its entire stack to an accepted slot |
+| F3 | Toggle the animation inspector |
 | Escape | Exit |
 
 Keyboard movement cancels a click-movement destination. World mouse interactions are skipped when ImGui captures the mouse. Inventory single-click transfers are currently disabled.
+
+## Animation foundation
+
+Press **F3** to open the Animation Inspector from the menu or gameplay. It initially reads `assets/models/raccoon-base.glb`, which contains `Walk`, `Idle`, and `Run` clips. Choose a clip, play/pause its timeline, scrub time, change speed, or inspect per-node keyframe counts. You can enter another asset path and select **Load animation data**. Closing the inspector pauses its timeline updates.
+
+This is a data/timeline inspector: the displayed character does not deform or switch models yet. `AnimationAsset` copies the original node hierarchy, rest transforms, and position/rotation/scale keyframes into owned CPU containers. Key times are converted to seconds; files without a timebase use an explicit 25-ticks-per-second fallback. Mesh/morph channels are counted but their keyframes are not imported.
+
+The existing `Model::load()` remains a static renderer and uses Assimp's `PreTransformVertices`, which removes animations. Animation import deliberately avoids that step. Do not remove it globally from the static loader without also implementing mesh-node transforms.
+
+Next milestones are local-pose interpolation (vector interpolation and quaternion slerp), parent-to-child global transforms, bone offset matrices and vertex weights, then a skinning shader. Coordinate conversion must apply consistently to mesh and skeleton. Connect idle/walk selection to movement only after one clip can deform a mesh correctly; gameplay movement and Jolt remain authoritative for character placement.
 
 ## Source layout and ownership
 

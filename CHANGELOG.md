@@ -8,6 +8,9 @@ CMake currently declares version `0.1.0` and prerelease label `alpha`. The propo
 
 ### Added
 
+- CPU-only animation importer retaining hierarchy, rest transforms, and node keyframes without static geometry baking.
+- F3 animation inspector with clip selection, playback clock, looping, speed, scrubbing, and per-node key counts; visible mesh animation remains future work.
+
 - Container hover highlighting with a gold stencil outline and layered halo, UI capture checks, and terrain occlusion filtering.
 
 - Static OBJ/GLB model loading with material colors and base-color texture support, including embedded GLB images.

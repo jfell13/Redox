@@ -20,6 +20,7 @@
 #include <ItemCatalog.h>
 #include <JoltEngine.h>
 #include <LoggerWindow.h>
+#include <AnimationWindow.h>
 #include <MainMenu.h>
 #include <MenuBar.h>
 #include <Model.h>
@@ -142,6 +143,8 @@ float physicsAccumulator = 0.0f;
     double previousTime = glfwGetTime();
     bool gameQuit = false;
     MainMenu mainmenu;
+    AnimationWindow animationWindow(ReDox_RACCOON_PATH);
+    bool animationWindowOpen = false;
     States gameState = States::MAINMENU;
     // Item Catalog Loading
     ItemCatalog catalog;
@@ -209,7 +212,7 @@ float physicsAccumulator = 0.0f;
     Player player(
         spawnPoint, 
         std::size_t(20),
-        ReDox_MODEL_PATH,
+        ReDox_MODEL2_PATH,
         startingItems
     );
     scene.initPlayerBody(player, physics_system);
@@ -374,6 +377,9 @@ float physicsAccumulator = 0.0f;
             scene.containerWindow(player);
             loggerWindow.draw();
         }
+        if (!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_T, false))
+            animationWindowOpen = !animationWindowOpen;
+        animationWindow.draw(deltaTime, &animationWindowOpen);
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         glfwSwapBuffers(window);
