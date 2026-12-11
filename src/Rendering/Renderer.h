@@ -72,6 +72,7 @@ private:
     GLint opacityLoc = -1;
     GLint textureLoc = -1;
     GLint hasTextureLoc = -1;
+    GLint useVertexColorLoc = -1;
     GLuint planeVAO = 0;
     GLuint planeVBO = 0;
     GLuint terrainVAO = 0;

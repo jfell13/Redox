@@ -382,7 +382,12 @@ void Scene::initNPCBody(
             ),
             &physics_system
         );
-
+    // Set up character vs character collision for the NPC
+    character->SetCharacterVsCharacterCollision(
+        &characterCollisions_
+    );
+    characterCollisions_.Add(character);
+    // Store the NPC and its character in the npcCharacters_ vector
     npcCharacters_.push_back({&npc, character});
 }
 
@@ -449,6 +454,11 @@ void Scene::initPlayerBody(Player& player, PhysicsSystem& physics_system) {
         ),
         &physics_system
     );
+    // Set up character vs character collision for the player
+    playerCharacter_->SetCharacterVsCharacterCollision(
+        &characterCollisions_
+    );
+    characterCollisions_.Add(playerCharacter_);
 }
 
 void Scene::playerCharacterUpdate(
@@ -498,13 +508,24 @@ void Scene::playerCharacterUpdate(
 }
 
 void Scene::cleanupPhysics(JPH::BodyInterface& bodies) {
+    if (playerCharacter_) {
+        characterCollisions_.Remove(playerCharacter_);
+        playerCharacter_->SetCharacterVsCharacterCollision(nullptr);
+    }
     playerCharacter_ = nullptr;
+
+    for (auto& entry : npcCharacters_) {
+        characterCollisions_.Remove(entry.character);
+        entry.character->SetCharacterVsCharacterCollision(nullptr);
+    }
+    npcCharacters_.clear();
+    
     for (const JPH::BodyID& id : containerBodies_) {
         bodies.RemoveBody(id);
         bodies.DestroyBody(id);
     }
     containerBodies_.clear();
-    npcCharacters_.clear();
+
     if (!floorBodyID_.IsInvalid()) {
         bodies.RemoveBody(floorBodyID_);
         bodies.DestroyBody(floorBodyID_);

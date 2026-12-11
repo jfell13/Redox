@@ -25,6 +25,7 @@ bool Model::load(const std::string& path) {
     }
 
     std::vector<float> positions;
+    std::vector<glm::vec4> colors;
     std::vector<glm::vec3> generatedVertices;
     std::vector<unsigned int> generatedIndices;
     unsigned int index = 0;
@@ -73,9 +74,17 @@ bool Model::load(const std::string& path) {
                     
                 }
                 uvMaps.push_back(uv);
-            }
 
+                glm::vec4 color(1.0f);
+                if (mesh->HasVertexColors(0)) {
+                    const aiColor4D& c =
+                        mesh->mColors[0][face.mIndices[j]];
+                    color = glm::vec4(c.r, c.g, c.b, c.a);
+                }
+                colors.push_back(color);
+            }
         }
+
         if (generatedVertices.size() != generatedIndices.size() ||
             generatedIndices.size() % 3 != 0) {
             errorMessage = "Invalid triangle geometry: " + path;
@@ -110,6 +119,7 @@ bool Model::load(const std::string& path) {
     vertices_.swap(generatedVertices);
     indices_.swap(generatedIndices);
     modelUVs_.swap(uvMaps);
+    modelColors_.swap(colors);
     cleanup();
     materialRanges = std::move(loadedRanges);
     std::unordered_map<unsigned int, GLuint> textureCache;
@@ -206,6 +216,18 @@ bool Model::load(const std::string& path) {
                  modelUVs_.data(), GL_STATIC_DRAW);
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(glm::vec2), nullptr);
     glEnableVertexAttribArray(1);
+    glGenBuffers(1, &colorVBO);
+    glBindBuffer(GL_ARRAY_BUFFER, colorVBO);
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        modelColors_.size() * sizeof(glm::vec4),
+        modelColors_.data(),
+        GL_STATIC_DRAW
+    );
+    glVertexAttribPointer(
+        2, 4, GL_FLOAT, GL_FALSE, sizeof(glm::vec4), nullptr
+    );
+    glEnableVertexAttribArray(2);
     glBindVertexArray(0);
     return true;
 }
@@ -237,6 +259,7 @@ void Model::cleanup() {
     if (uvbo) glDeleteBuffers(1, &uvbo);
     uvbo = 0;
     if (vbo) glDeleteBuffers(1, &vbo);
+    if (colorVBO) glDeleteBuffers(1, &colorVBO);
     if (vao) glDeleteVertexArrays(1, &vao);
     vao = vbo = 0;
     vertexCount = 0;

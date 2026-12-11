@@ -32,6 +32,7 @@ class Scene {
         const std::vector<std::unique_ptr<Container>>& getContainers() const { return containers_; }
         const glm::vec3& sceneSize() const { return sceneSize_; }
         std::vector<NPCPhysics>& getNPCs() { return npcCharacters_; }
+        
         const std::unordered_map<std::string, GLuint>& icons() const { return iconTextures_; }
         void beginFrame(Renderer& renderer, const Player& player, int width, int height);
         void draw(Renderer& renderer, const Player& player);
@@ -40,6 +41,7 @@ class Scene {
         void updateHover(const glm::vec3& rayOrigin, const glm::vec3& rayDirection,
                          const Terrain& terrain, bool enabled);
         void drawHover(Renderer& renderer) const;
+        
         void containerWindow(Player& player);
         bool processInventoryMove(
             Player& player,
@@ -77,6 +79,7 @@ class Scene {
         std::vector<Item> startingItems_;
         ItemCatalog catalog_;
         std::unordered_map<std::string, GLuint> iconTextures_;
+        JPH::CharacterVsCharacterCollisionSimple characterCollisions_;
         std::vector<std::unique_ptr<Container>> containers_;
         std::vector<JPH::BodyID> containerBodies_;
         JPH::BodyID floorBodyID_;

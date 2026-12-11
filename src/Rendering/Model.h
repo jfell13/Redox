@@ -50,6 +50,7 @@ class Model {
         const std::vector<unsigned int>& indices() const { return indices_;}
         const std::vector<MaterialRange>& materials() const { return materialRanges; }
         const std::vector<glm::vec2>& uvs() const { return modelUVs_; }
+        const std::vector<glm::vec4>& colors() const { return modelColors_; }
         AABB getWorldAABB(const AABB& modelBox, const glm::mat4& modelMatrix) const;
         bool load(const std::string& path);
         void cleanup();
@@ -75,10 +76,12 @@ class Model {
         std::vector<glm::vec3> vertices_;
         std::vector<unsigned int> indices_;
         std::vector<glm::vec2> modelUVs_;
+        std::vector<glm::vec4> modelColors_;
         std::vector<MaterialRange> materialRanges;
         GLuint vao = 0;
         GLuint vbo = 0;
         GLuint uvbo = 0;
+        GLuint colorVBO = 0;
         std::vector<GLuint> ownedTextures_;
         GLsizei vertexCount = 0;
         glm::vec3 boundsMin{0.0f};

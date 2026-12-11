@@ -148,7 +148,7 @@ endif()
 
 # Resolve runtime assets independently of the launch working directory.
 target_compile_definitions(ReDox PRIVATE
-    ReDox_RACCOON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/NPCs/raccoon-base.glb"
+    ReDox_RACCOON_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/NPCs/raccoon.glb"
     ReDox_MODEL1_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/CharacterModels/stylized-character.obj"
     ReDox_MODEL2_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/CharacterModels/forest-bandit.glb"
     ReDox_ITEMS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/data/items.json"

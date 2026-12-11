@@ -30,6 +30,8 @@ bool Renderer::initialize(
     #version 330 core
     layout(location = 0) in vec3 aPos;
     layout(location = 1) in vec2 aUV;
+    layout(location = 2) in vec4 aColor;
+    out vec4 vertexColor;
 
     uniform mat4 model;
     uniform mat4 view;
@@ -39,6 +41,7 @@ bool Renderer::initialize(
 
     void main() {
         textureUV = aUV;
+        vertexColor = aColor;
         gl_Position = projection * view * model * vec4(aPos, 1.0);
     }
     )";
@@ -52,6 +55,9 @@ bool Renderer::initialize(
     const char* fragmentShaderSource = R"(
     #version 330 core
     in vec2 textureUV;
+    in vec4 vertexColor;
+    
+    uniform bool useVertexColor;
     out vec4 FragColor;
 
     uniform vec3 objectColor;
@@ -62,6 +68,8 @@ bool Renderer::initialize(
         vec4 baseColor = vec4(objectColor, 1.0);
         if (hasBaseColorTexture)
             baseColor *= texture(baseColorTexture, textureUV);
+        if (useVertexColor)
+        baseColor *= vertexColor;
         FragColor = vec4(baseColor.rgb, baseColor.a * opacity);
     }
     )";
@@ -170,6 +178,8 @@ bool Renderer::initialize(
     colorLoc = glGetUniformLocation(shaderProgram, "objectColor");
     opacityLoc = glGetUniformLocation(shaderProgram, "opacity");
     textureLoc = glGetUniformLocation(shaderProgram, "baseColorTexture");
+    useVertexColorLoc =
+        glGetUniformLocation(shaderProgram, "useVertexColor");
     hasTextureLoc = glGetUniformLocation(shaderProgram, "hasBaseColorTexture");
     modelLoc = glGetUniformLocation(shaderProgram, "model");
     viewLoc = glGetUniformLocation(shaderProgram, "view");
@@ -440,6 +450,7 @@ void Renderer::beginFrame(
     glBindTexture(GL_TEXTURE_2D, whiteTexture);
     glUniform1i(textureLoc, 0);
     glUniform1i(hasTextureLoc, GL_FALSE);
+    glUniform1i(useVertexColorLoc, GL_FALSE);
 
     glUniformMatrix4fv(
         viewLoc,
@@ -540,6 +551,7 @@ void Renderer::drawModel(const Model& model, const glm::mat4& transform,
     if (!model.vao) return;
     glUniformMatrix4fv(modelLoc, 1, GL_FALSE, glm::value_ptr(transform));
     glBindVertexArray(model.vao);
+    glUniform1i(useVertexColorLoc, GL_TRUE);
     for (const auto& range : model.materialRanges) {
         const glm::vec3& diffuse = range.hasDiffuse ? range.diffuse : color;
         glUniform3fv(colorLoc, 1, glm::value_ptr(diffuse));
@@ -551,6 +563,7 @@ void Renderer::drawModel(const Model& model, const glm::mat4& transform,
     }
     glUniform1i(hasTextureLoc, GL_FALSE);
     glBindTexture(GL_TEXTURE_2D, whiteTexture);
+    glUniform1i(useVertexColorLoc, GL_FALSE);
 }
 
 void Renderer::uploadTerrain(
@@ -628,7 +641,8 @@ void Renderer::drawTerrain(
     }
     glUniform1i(hasTextureLoc, GL_FALSE);
     glBindTexture(GL_TEXTURE_2D, whiteTexture);
-   glBindVertexArray(0);
+    glUniform1i(useVertexColorLoc, GL_FALSE);
+    glBindVertexArray(0);
 }
 
 // Layered inverted hull: stencil protects the model's visible interior, while
@@ -637,6 +651,7 @@ void Renderer::drawHoverGlow(const Model& model, const glm::mat4& transform) {
     if (!model.vao || model.vertexCount == 0) return;
 
     glUseProgram(shaderProgram);
+    glUniform1i(useVertexColorLoc, GL_FALSE);
     glBindVertexArray(model.vao);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, whiteTexture);
