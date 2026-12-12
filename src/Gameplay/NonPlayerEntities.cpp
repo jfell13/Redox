@@ -1,4 +1,6 @@
 #include <NonPlayerEntities.h>
+#include <cmath>
+#include <random>
 #include <glm/gtc/matrix_transform.hpp>
 #include <Inventory.h>
 #include <Item.h>
@@ -35,6 +37,33 @@ NPC::NPC(
             "Could not load model: " + fileName
         );
     }
+    idleClip_ = model_.animationData().firstIdleClip();
+    if (const AnimationClip* clip = idleAnimation()) {
+        if (std::isfinite(clip->durationSeconds) && clip->durationSeconds > 0.0) {
+            static std::mt19937 random(std::random_device{}());
+            idleAnimationTime_ = std::uniform_real_distribution<double>(0.0, clip->durationSeconds)(random);
+        }
+        model_.sampleAnimation(*idleClip_, idleAnimationTime_);
+    }
+}
+
+const AnimationClip* NPC::idleAnimation() const {
+    const auto& clips = model_.animationData().clips();
+    if (!idleClip_ || *idleClip_ >= clips.size()) return nullptr;
+    return &clips[*idleClip_];
+}
+
+void NPC::updateIdleAnimation(double deltaTime) {
+    const AnimationClip* clip = idleAnimation();
+    if (!clip || !std::isfinite(clip->durationSeconds) || clip->durationSeconds <= 0.0) {
+        idleAnimationTime_ = 0.0;
+        return;
+    }
+    if (!std::isfinite(deltaTime) || deltaTime <= 0.0) return;
+    // Reduce before adding so even an unusually large finite delta cannot overflow.
+    idleAnimationTime_ = std::fmod(idleAnimationTime_ +
+        std::fmod(deltaTime, clip->durationSeconds), clip->durationSeconds);
+    model_.sampleAnimation(*idleClip_, idleAnimationTime_);
 }
 
 const glm::vec3 NPC::modelOrigin() const {

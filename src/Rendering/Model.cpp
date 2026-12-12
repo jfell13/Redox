@@ -4,6 +4,9 @@
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 #include <limits>
+#include <functional>
+#include <cmath>
+#include <utility>
 #include <filesystem>
 #include <iostream>
 #include <unordered_map>
@@ -15,14 +18,53 @@
 bool Model::load(const std::string& path) {
     errorMessage.clear();
     Assimp::Importer importer;
-    // Bake scene-node transforms into static vertices before the importer dies.
+    // Preserve animation data first, then bake static geometry from the same import.
     const aiScene* scene = importer.ReadFile(path,
-        aiProcess_Triangulate | aiProcess_PreTransformVertices |
-        aiProcess_SortByPType | aiProcess_ValidateDataStructure);
+        aiProcess_Triangulate | aiProcess_ValidateDataStructure);
     if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
         errorMessage = "Cannot load " + path + ": " + importer.GetErrorString();
         return false;
     }
+
+    AnimationAsset importedAnimations;
+    if (!importedAnimations.readScene(*scene)) {
+        errorMessage = importedAnimations.error();
+        return false;
+    }
+    struct MeshInstance {
+        unsigned int mesh;
+        std::size_t node;
+        glm::mat4 restTransform{1.0f};
+    };
+    std::vector<MeshInstance> instances;
+    const bool animated = !importedAnimations.clips().empty();
+    const auto toGlm = [](const aiMatrix4x4& m) {
+        return glm::mat4(m.a1,m.b1,m.c1,m.d1, m.a2,m.b2,m.c2,m.d2,
+                         m.a3,m.b3,m.c3,m.d3, m.a4,m.b4,m.c4,m.d4);
+    };
+    std::unordered_map<std::string, std::size_t> nodeIndices;
+    if (animated) {
+        const auto& nodes = importedAnimations.nodes();
+        for (std::size_t i = 0; i < nodes.size(); ++i) nodeIndices.emplace(nodes[i].name, i);
+        std::size_t nodeIndex = 0;
+        const std::function<void(const aiNode&, const glm::mat4&)> collect =
+            [&](const aiNode& node, const glm::mat4& parent) {
+                const std::size_t index = nodeIndex++;
+                const glm::mat4 global = parent * toGlm(node.mTransformation);
+                for (unsigned int i = 0; i < node.mNumMeshes; ++i)
+                    instances.push_back({node.mMeshes[i], index, global});
+                for (unsigned int i = 0; i < node.mNumChildren; ++i) collect(*node.mChildren[i], global);
+            };
+        collect(*scene->mRootNode, glm::mat4(1.0f));
+    } else {
+        scene = importer.ApplyPostProcessing(aiProcess_PreTransformVertices | aiProcess_SortByPType);
+        if (!scene || !scene->mRootNode || (scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE)) {
+            errorMessage = "Cannot prepare static mesh " + path + ": " + importer.GetErrorString();
+            return false;
+        }
+        for (unsigned int m = 0; m < scene->mNumMeshes; ++m) instances.push_back({m, 0, glm::mat4(1.0f)});
+    }
+    std::vector<SkinPart> importedSkin;
 
     std::vector<float> positions;
     std::vector<glm::vec4> colors;
@@ -33,9 +75,31 @@ bool Model::load(const std::string& path) {
     std::vector<MaterialRange> loadedRanges;
     glm::vec3 minimum(std::numeric_limits<float>::max());
     glm::vec3 maximum(std::numeric_limits<float>::lowest());
-    for (unsigned int m = 0; m < scene->mNumMeshes; ++m) {
-        const aiMesh* mesh = scene->mMeshes[m];
+    for (const auto& instance : instances) {
+        const aiMesh* mesh = scene->mMeshes[instance.mesh];
         const std::size_t firstVertex = positions.size() / 3;
+        SkinPart skin{firstVertex, instance.node, {}, {}};
+        std::vector<std::vector<SkinWeight>> sourceWeights;
+        if (animated) {
+            sourceWeights.resize(mesh->mNumVertices);
+            for (unsigned int b = 0; b < mesh->mNumBones; ++b) {
+                const aiBone& bone = *mesh->mBones[b];
+                const auto found = nodeIndices.find(bone.mName.C_Str());
+                if (found == nodeIndices.end()) {
+                    errorMessage = "Missing skeleton node for bone: " + std::string(bone.mName.C_Str());
+                    return false;
+                }
+                skin.bones.push_back({found->second, toGlm(bone.mOffsetMatrix)});
+                for (unsigned int w = 0; w < bone.mNumWeights; ++w) {
+                    const auto& weight = bone.mWeights[w];
+                    if (weight.mVertexId >= mesh->mNumVertices || !std::isfinite(weight.mWeight) || weight.mWeight < 0.0f) {
+                        errorMessage = "Invalid bone weight in " + path;
+                        return false;
+                    }
+                    if (weight.mWeight > 0.0f) sourceWeights[weight.mVertexId].push_back({b, weight.mWeight});
+                }
+            }
+        }
         aiColor4D baseColor(1.0f, 1.0f, 1.0f, 1.0f);
         bool hasDiffuse = false;
 
@@ -59,10 +123,12 @@ bool Model::load(const std::string& path) {
                 continue;
             for (unsigned int j = 0; j < 3; ++j) {
                 const aiVector3D& v = mesh->mVertices[face.mIndices[j]];
-                positions.insert(positions.end(), {v.x, v.y, v.z});
-                minimum = glm::min(minimum, glm::vec3(v.x, v.y, v.z));
-                maximum = glm::max(maximum, glm::vec3(v.x, v.y, v.z));
-                generatedVertices.push_back(glm::vec3{v.x,v.y,v.z});
+                const glm::vec3 restPosition(instance.restTransform * glm::vec4(v.x, v.y, v.z, 1.0f));
+                positions.insert(positions.end(), {restPosition.x, restPosition.y, restPosition.z});
+                minimum = glm::min(minimum, restPosition);
+                maximum = glm::max(maximum, restPosition);
+                generatedVertices.push_back(restPosition);
+                if (animated) skin.vertices.push_back({{v.x,v.y,v.z}, sourceWeights[face.mIndices[j]]});
                 generatedIndices.push_back(index);
                 ++index;
 
@@ -91,6 +157,7 @@ bool Model::load(const std::string& path) {
             return false;
         }
 
+        if (animated && !skin.vertices.empty()) importedSkin.push_back(std::move(skin));
         const std::size_t endVertex = positions.size() / 3;
         if (endVertex > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max())) {
             errorMessage = "Model is too large: " + path;
@@ -121,11 +188,14 @@ bool Model::load(const std::string& path) {
     modelUVs_.swap(uvMaps);
     modelColors_.swap(colors);
     cleanup();
+    animationData_ = std::move(importedAnimations);
+    skinParts_ = std::move(importedSkin);
     materialRanges = std::move(loadedRanges);
     std::unordered_map<unsigned int, GLuint> textureCache;
     stbi_set_flip_vertically_on_load_thread(0);
-    for (unsigned int m = 0, r = 0; m < scene->mNumMeshes; ++m) {
-        const aiMesh* mesh = scene->mMeshes[m];
+    std::size_t r = 0;
+    for (const auto& instance : instances) {
+        const aiMesh* mesh = scene->mMeshes[instance.mesh];
         bool hasTriangles = false;
         for (unsigned int f = 0; f < mesh->mNumFaces; ++f)
             hasTriangles |= mesh->mFaces[f].mNumIndices == 3;
@@ -207,7 +277,7 @@ bool Model::load(const std::string& path) {
     glGenBuffers(1, &vbo);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(float),
-                 positions.data(), GL_STATIC_DRAW);
+                 positions.data(), skinParts_.empty() ? GL_STATIC_DRAW : GL_DYNAMIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), nullptr);
     glEnableVertexAttribArray(0);
     glGenBuffers(1, &uvbo);
@@ -254,12 +324,18 @@ AABB Model::getWorldAABB(const AABB& modelBox, const glm::mat4& modelMatrix) con
 }
 
 void Model::cleanup() {
+    skinParts_.clear();
+    posedVertices_.clear();
+    poseUpload_.clear();
+    poseTransforms_.clear();
+    animationData_.clear();
     for (GLuint texture : ownedTextures_) glDeleteTextures(1, &texture);
     ownedTextures_.clear();
     if (uvbo) glDeleteBuffers(1, &uvbo);
     uvbo = 0;
     if (vbo) glDeleteBuffers(1, &vbo);
     if (colorVBO) glDeleteBuffers(1, &colorVBO);
+    colorVBO = 0;
     if (vao) glDeleteVertexArrays(1, &vao);
     vao = vbo = 0;
     vertexCount = 0;
@@ -346,3 +422,56 @@ bool Model::isClicked(
 //     return true;
 // }
 
+
+bool Model::sampleAnimation(std::size_t clipIndex, double seconds) {
+    if (!vbo || skinParts_.empty() || !animationData_.samplePose(clipIndex, seconds, poseTransforms_))
+        return false;
+    posedVertices_.resize(vertices_.size());
+    poseUpload_.resize(vertices_.size() * 3);
+    for (const auto& part : skinParts_) {
+        std::vector<glm::mat4> bones;
+        bones.reserve(part.bones.size());
+        for (const auto& bone : part.bones)
+            bones.push_back(poseTransforms_[bone.node] * bone.offset);
+        for (std::size_t i = 0; i < part.vertices.size(); ++i) {
+            const auto& vertex = part.vertices[i];
+            const glm::vec4 source(vertex.position, 1.0f);
+            glm::vec4 position(0.0f);
+            float total = 0.0f;
+            for (const auto& weight : vertex.weights) {
+                position += (bones[weight.bone] * source) * weight.weight;
+                total += weight.weight;
+            }
+            if (total > 0.0f) position /= total;
+            else position = poseTransforms_[part.node] * source;
+            const std::size_t index = part.first + i;
+            posedVertices_[index] = glm::vec3(position);
+            poseUpload_[index * 3] = position.x;
+            poseUpload_[index * 3 + 1] = position.y;
+            poseUpload_[index * 3 + 2] = position.z;
+        }
+    }
+    // Keep bind/rest bounds and vertices stable for model origins, picking and physics.
+    GLint previous = 0;
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previous);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, poseUpload_.size() * sizeof(float), poseUpload_.data());
+    glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previous));
+    return true;
+}
+
+void Model::resetAnimationPose() {
+    if (!vbo || posedVertices_.empty()) return;
+    posedVertices_.clear();
+    poseUpload_.resize(vertices_.size() * 3);
+    for (std::size_t i = 0; i < vertices_.size(); ++i) {
+        poseUpload_[i * 3] = vertices_[i].x;
+        poseUpload_[i * 3 + 1] = vertices_[i].y;
+        poseUpload_[i * 3 + 2] = vertices_[i].z;
+    }
+    GLint previous = 0;
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &previous);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, poseUpload_.size() * sizeof(float), poseUpload_.data());
+    glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(previous));
+}

@@ -1,3 +1,4 @@
+#include <cmath>
 #include <Collisions.h>
 #include <InventoryWindow.h>
 #include <Item.h>
@@ -396,6 +397,7 @@ void Scene::npcCharacterUpdate(
     JPH::PhysicsSystem& physics_system, JPH::TempAllocator& temp_allocator
 ) {
     NPC& npc = *npc_physics.npc;
+    npc.updateIdleAnimation(deltaTime);
     JPH::CharacterVirtual* character = npc_physics.character;
     const glm::vec3& requested = npc.velocity();
     float verticalSpeed = character->GetLinearVelocity().GetZ();
@@ -465,6 +467,8 @@ void Scene::playerCharacterUpdate(
     Player& player, float deltaTime, 
     JPH::PhysicsSystem& physics_system, JPH::TempAllocator& temp_allocator
 ) {
+    if (!playerCharacter_ || !std::isfinite(deltaTime) || deltaTime <= 0.0f) return;
+    const JPH::RVec3 previousPosition = playerCharacter_->GetPosition();
     const glm::vec3& requested = player.velocity();
     float verticalSpeed = playerCharacter_->GetLinearVelocity().GetZ();
     playerCharacter_->UpdateGroundVelocity();
@@ -505,6 +509,13 @@ void Scene::playerCharacterUpdate(
             static_cast<float>(position.GetZ()) - (cylinderHalfHeight + radius)
         )
     );
+    const JPH::RVec3 displacement = position - previousPosition;
+    player.updateMovementState(glm::vec3(
+        static_cast<float>(displacement.GetX() / deltaTime),
+        static_cast<float>(displacement.GetY() / deltaTime),
+        0.0f), player.runRequested());
+    player.updateMovementAnimation(deltaTime);
+
 }
 
 void Scene::cleanupPhysics(JPH::BodyInterface& bodies) {

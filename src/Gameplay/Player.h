@@ -11,6 +11,11 @@
 #include <unordered_map>
 #include <map>
 
+enum class MovementState {
+    Idle,
+    Walking,
+    Running
+};
 
 class Player {
     public:
@@ -37,7 +42,17 @@ class Player {
         const glm::vec3 modelOrigin() const; 
         glm::mat4 modelTransform() const;
         const Model& model() const { return model_; }
-        void cleanup() { return model_.cleanup(); }
+        bool runRequested() const { return controls_.runRequested(); }
+        MovementState movementState() const { return movementState_; }
+        // Called after physics with actual velocity, not the requested velocity.
+        void updateMovementState(const glm::vec3& actualVelocity, bool runRequested);
+        const AnimationClip* currentAnimation() const;
+        double animationTime() const { return animationTime_; }
+        void updateMovementAnimation(double deltaTime);
+        void cleanup() {
+            idleClip_.reset(); walkClip_.reset(); runClip_.reset(); currentClip_.reset();
+            animationTime_ = 0.0; movementState_ = MovementState::Idle; model_.cleanup();
+        }
 
         void updateControls(GLFWwindow* window, float deltaTime) {
             controls_.updateControls(window, deltaTime);
@@ -68,6 +83,12 @@ class Player {
         PlayerControls controls_;
         Inventory inventory_;
         Model model_;
+        MovementState movementState_ = MovementState::Idle;
+        std::optional<std::size_t> idleClip_;
+        std::optional<std::size_t> walkClip_;
+        std::optional<std::size_t> runClip_;
+        std::optional<std::size_t> currentClip_;
+        double animationTime_ = 0.0;
         Equipment equipment_;
         const float modelScale = 1.0f;
         // std::unordered_map<std::string, int> attributes_;

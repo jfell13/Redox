@@ -33,6 +33,11 @@ class NPC {
         glm::mat4 modelTransform() const;
         const Model& model() const { return model_; }
 
+        // Playback state is per NPC; clip/keyframe data belongs to its model.
+        const AnimationClip* idleAnimation() const;
+        double idleAnimationTime() const { return idleAnimationTime_; }
+        void updateIdleAnimation(double deltaTime);
+
         bool isClicked(
             const glm::vec3& rayOrigin,
             const glm::vec3& rayDir,
@@ -41,7 +46,9 @@ class NPC {
 
         JPH::BodyCreationSettings setCrateSettings();
 
-        void cleanup() { 
+        void cleanup() {
+            idleClip_.reset();
+            idleAnimationTime_ = 0.0; 
             // inventoryWindow_.cleanup();
             model_.cleanup();
         }
@@ -50,6 +57,8 @@ class NPC {
         glm::vec3 velocity_{0.0f};
         Inventory inventory_;
         Model model_;
+        std::optional<std::size_t> idleClip_;
+        double idleAnimationTime_ = 0.0;
         const float modelScale = 1.0f;
 
 };

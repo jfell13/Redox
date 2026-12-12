@@ -16,7 +16,7 @@ The current CMake version is **0.1.0** with the prerelease label **alpha**. The 
 - JSON item catalog, stack-aware inventories, and icon grids with stack-count overlays.
 - Drag-and-drop whole-stack transfers between recognized inventories and movement into empty slots within one inventory.
 - Equipment inventory storage for head, torso, hands, legs, and feet; the head slot is connected to the equipment UI.
-- CPU animation clip/keyframe import and an F3 timeline inspector (mesh animation is not connected yet).
+- CPU skeletal idle playback for player and NPC models, with independent random NPC start phases and a zero-time player start.
 
 ## Build and run
 
@@ -66,6 +66,7 @@ CMake generates `build/compile_commands.json`; regenerate it by configuring CMak
 | Input | Action |
 | --- | --- |
 | W / S | Move forward / backward relative to camera heading |
+| Shift + W | Run forward; diagonal Q/E movement is allowed |
 | A / D | Rotate the player and camera |
 | Q / E | Strafe left / right |
 | Left / Right arrows | Orbit the camera horizontally |
@@ -76,20 +77,26 @@ CMake generates `build/compile_commands.json`; regenerate it by configuring CMak
 | Left-click a container | Open its inventory |
 | Double left-click terrain | Set a movement destination |
 | Drag an inventory item | Move its entire stack to an accepted slot |
-| F3 | Toggle the animation inspector |
+| T | Toggle the animation inspector |
 | Escape | Exit |
 
 Keyboard movement cancels a click-movement destination. World mouse interactions are skipped when ImGui captures the mouse. Inventory single-click transfers are currently disabled.
 
-## Animation foundation
+## Animation playback
 
-Press **F3** to open the Animation Inspector from the menu or gameplay. It initially reads `assets/models/raccoon-base.glb`, which contains `Walk`, `Idle`, and `Run` clips. Choose a clip, play/pause its timeline, scrub time, change speed, or inspect per-node keyframe counts. You can enter another asset path and select **Load animation data**. Closing the inspector pauses its timeline updates.
+NPCs loop the first idle clip in source-file order, each starting at an independent random point. The player starts idle at time zero, then selects the first idle/walk/run clip according to movement state. Matching is case-insensitive and accepts exporter names such as `Idle.001` and `Armature|Idle`.
 
-This is a data/timeline inspector: the displayed character does not deform or switch models yet. `AnimationAsset` copies the original node hierarchy, rest transforms, and position/rotation/scale keyframes into owned CPU containers. Key times are converted to seconds; files without a timebase use an explicit 25-ticks-per-second fallback. Mesh/morph channels are counted but their keyframes are not imported.
+`Player::movementState()` reports Idle, Walking, or Running based on horizontal displacement after the Jolt character update. Shift + W requests running (S cancels that request); diagonal running is allowed. Tiny movement thresholds reduce contact jitter, and a stationary character stays idle even when running is requested. Vertical movement alone does not select walk/run; airborne status is still separate. External horizontal motion can currently count as walking.
 
-The existing `Model::load()` remains a static renderer and uses Assimp's `PreTransformVertices`, which removes animations. Animation import deliberately avoids that step. Do not remove it globally from the static loader without also implementing mesh-node transforms.
+Clip time resets only when the selected clip changes and loops continuously otherwise. Missing run clips fall back to walk, then idle; missing walk clips fall back to idle. Without an idle clip, a stationary model uses its rest pose. Transitions switch directly with no blending yet. Stride-speed matching and dedicated airborne/backward/strafe animations remain future work.
 
-Next milestones are local-pose interpolation (vector interpolation and quaternion slerp), parent-to-child global transforms, bone offset matrices and vertex weights, then a skinning shader. Coordinate conversion must apply consistently to mesh and skeleton. Connect idle/walk selection to movement only after one clip can deform a mesh correctly; gameplay movement and Jolt remain authoritative for character placement.
+Animated models preserve the source mesh vertices, bone weights, inverse-bind matrices, and node hierarchy. Position/scale keys are linearly interpolated and rotations use quaternion slerp. CPU skinning evaluates node transforms and updates the position buffer during fixed-step character updates. Unweighted vertices follow their mesh node. Static models continue to use Assimp's baked geometry path.
+
+Gameplay origins, rest bounds, and Jolt capsules stay independent of the posed vertices, so animation does not move the physics character or shift its model origin each frame. `Model::vertices()` remains rest geometry; `posedVertices()` exposes the current render geometry. Picking bounds and colliders do not deform with limbs. CPU skinning is intended for the current small character count; GPU skinning is a future scaling improvement.
+
+Each `Model` owns its `AnimationAsset`, exposed through `animationData()` and `hasAnimations()`. Key times use seconds; files without a timebase use an explicit 25-ticks-per-second fallback. Mesh/morph channels are counted, but morph-target playback is not implemented. Skeleton coordinates are kept consistent with imported mesh coordinates rather than mixing them with statically baked vertices.
+
+Press **T** to open the Animation Inspector from the menu or gameplay. It initially reads `assets/models/NPCs/raccoon.glb`. It has its own file-loading asset and timeline: changing its clip or cursor does not control live player/NPC animation. Use it to inspect durations and key counts or load another animation source.
 
 ## Source layout and ownership
 
@@ -116,7 +123,7 @@ The world uses **Z-up** coordinates. The current terrain import path expects ass
 - Container placement samples one terrain point; slope alignment and multi-point support checks are not implemented.
 - Equipment transfers do not yet enforce item categories, single-item equipment limits, or stat effects. Most equipment slots remain placeholder buttons.
 - Internal inventory movement rejects occupied slots. Cross-inventory transfers can merge compatible stacks only when the complete incoming stack fits; swaps and stack splitting are not implemented.
-- Rendering supports base-color textures, but does not yet implement normal-map lighting or metallic/roughness shading. Animated model playback is not implemented.
+- Rendering supports base-color textures, but does not yet implement normal-map lighting or metallic/roughness shading. Animation blending, stride-speed matching, and morph playback are not implemented.
 - Save/load persistence and portable asset packaging remain future work.
 
 ## Manual regression checks
@@ -129,7 +136,17 @@ After gameplay or inventory changes, verify:
 4. Container clicks open the intended window; UI clicks do not move the player.
 5. Internal moves and player/container transfers preserve total item counts; rejected drops preserve the source.
 6. Head-slot equipping and unequipping work, and closing the application releases graphics resources without warnings.
+7. Player switches between idle/walk/run as actual movement changes, blocked movement returns to idle, and Shift + W + Q/E runs diagonally. NPCs retain independent idle phases.
 
 ## Asset and dependency licensing
 
 Third-party dependencies retain their respective licenses. Asset attribution and redistribution permissions still need to be recorded for each downloaded model, texture, and icon before distributing an asset bundle. Do not assume assets share the source code's licensing terms.
+
+### Models
+
+
+### Sounds
+- Forest_Floor_Foley_Vol_1 by Benjamin Kirk obtained from https://benjaminkirk.itch.io/forest-floor-foley-vol-1
+"Sounds by Benjamin Kirk"
+- 
+

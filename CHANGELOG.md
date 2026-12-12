@@ -8,8 +8,15 @@ CMake currently declares version `0.1.0` and prerelease label `alpha`. The propo
 
 ### Added
 
+- Player movement state derived from post-Jolt horizontal motion, connected to idle/walk/run clips with stable playback clocks and missing-clip fallbacks.
+- Shift + W running with normalized diagonal movement and a read-only run-request accessor.
+
+- Visible CPU-skinned idle playback with automatic first-idle selection; independent random NPC phases and player playback starting at time zero.
+
+- Per-model ownership of animation hierarchy and clips, retained alongside imported mesh data, with read-only access through `Model::animationData()` and `hasAnimations()`.
+
 - CPU-only animation importer retaining hierarchy, rest transforms, and node keyframes without static geometry baking.
-- F3 animation inspector with clip selection, playback clock, looping, speed, scrubbing, and per-node key counts; visible mesh animation remains future work.
+- Animation inspector (currently T) with an independent clip timeline, looping, speed, scrubbing, and per-node key counts.
 
 - Container hover highlighting with a gold stencil outline and layered halo, UI capture checks, and terrain occlusion filtering.
 
@@ -50,4 +57,4 @@ CMake currently declares version `0.1.0` and prerelease label `alpha`. The propo
 - Equipment category restrictions, one-item equipment rules, and stat effects.
 - Remaining equipment UI slots, stack splitting, and occupied-slot swaps.
 - Navigation around obstacles, terrain-aware selection occlusion, and accelerated ray queries.
-- Lighting/normal maps, animation playback, persistence, and portable packaging.
+- Lighting/normal maps, animation blending, stride-speed matching, GPU skinning, persistence, and portable packaging.

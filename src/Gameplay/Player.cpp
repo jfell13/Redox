@@ -1,4 +1,5 @@
 #include <Player.h>
+#include <cmath>
 #include <Controls.h>
 #include <Inventory.h>
 #include <Item.h>
@@ -38,6 +39,50 @@ Player::Player(
             "Could not load model: " + fileName
         );
     }
+    idleClip_ = model_.animationData().firstIdleClip();
+    walkClip_ = model_.animationData().firstClip("Walk");
+    runClip_ = model_.animationData().firstClip("Run");
+    currentClip_ = idleClip_;
+    if (currentClip_) model_.sampleAnimation(*currentClip_, 0.0);
+}
+
+void Player::updateMovementState(const glm::vec3& actualVelocity, bool runRequested) {
+    if (!std::isfinite(actualVelocity.x) || !std::isfinite(actualVelocity.y)) {
+        movementState_ = MovementState::Idle;
+        return;
+    }
+    const float horizontalSpeed = glm::length(glm::vec2(actualVelocity));
+    // Separate enter/exit thresholds avoid jitter around rest on contact surfaces.
+    const float threshold = movementState_ == MovementState::Idle ? 0.08f : 0.04f;
+    if (horizontalSpeed <= threshold) movementState_ = MovementState::Idle;
+    else movementState_ = runRequested ? MovementState::Running : MovementState::Walking;
+}
+
+const AnimationClip* Player::currentAnimation() const {
+    const auto& clips = model_.animationData().clips();
+    if (!currentClip_ || *currentClip_ >= clips.size()) return nullptr;
+    return &clips[*currentClip_];
+}
+
+void Player::updateMovementAnimation(double deltaTime) {
+    if (!std::isfinite(deltaTime) || deltaTime < 0.0) return;
+    std::optional<std::size_t> selected = idleClip_;
+    if (movementState_ == MovementState::Walking) selected = walkClip_ ? walkClip_ : idleClip_;
+    if (movementState_ == MovementState::Running)
+        selected = runClip_ ? runClip_ : (walkClip_ ? walkClip_ : idleClip_);
+
+    if (selected != currentClip_) {
+        currentClip_ = selected;
+        animationTime_ = 0.0;
+        if (currentClip_) model_.sampleAnimation(*currentClip_, 0.0);
+        else model_.resetAnimationPose();
+        return;
+    }
+    const AnimationClip* clip = currentAnimation();
+    if (!clip || !std::isfinite(clip->durationSeconds) || clip->durationSeconds <= 0.0) return;
+    animationTime_ = std::fmod(animationTime_ +
+        std::fmod(deltaTime, clip->durationSeconds), clip->durationSeconds);
+    model_.sampleAnimation(*currentClip_, animationTime_);
 }
 
 const glm::vec3 Player::modelOrigin() const {

@@ -17,6 +17,7 @@ public:
 
     const glm::vec3& position() const { return position_; }
     const glm::vec3& velocity() const { return velocity_; }
+    bool runRequested() const { return runRequested_; }
     const bool& jumpRequested() const { return jumpRequested_; }
     bool consumeJumpRequest() {
         const bool requested = jumpRequested_;
@@ -37,6 +38,7 @@ private:
     // void viewInventory(bool& inventoryOpen);
     glm::vec3 position_;
     glm::vec3 velocity_{0.0f};
+    bool runRequested_ = false;
     bool jumpRequested_ = false;
     bool spaceWasDown_ = false;
     float yaw_ = 0.0f;

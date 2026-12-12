@@ -70,6 +70,11 @@ void PlayerControls::updateMovement(GLFWwindow* window, float deltaTime) {
     
     const bool movingForward = pressed(window, GLFW_KEY_W);
     const bool movingBackward = pressed(window, GLFW_KEY_S);
+    const bool shiftPressed = pressed(window, GLFW_KEY_LEFT_SHIFT) || 
+                                pressed(window, GLFW_KEY_RIGHT_SHIFT);
+    
+    const bool isRunning = shiftPressed && movingForward && !movingBackward;
+    runRequested_ = isRunning;
 
     if (movingForward != movingBackward) {
     // The orbit angle points from the player toward the camera.
@@ -101,7 +106,7 @@ void PlayerControls::updateMovement(GLFWwindow* window, float deltaTime) {
     if (pressed(window, GLFW_KEY_Q)) movement -= right;
     if (pressed(window, GLFW_KEY_E)) movement += right;
 
-    constexpr float movementSpeed = 3.0f;
+    float movementSpeed = !isRunning ? 3.0f : 6.0f;
     constexpr float arrivalDistance = 0.15f;
 
     const bool keyboardMovement =
